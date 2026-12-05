@@ -1,0 +1,22 @@
+<?xml version="1.0" encoding="utf-8"?>
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="108dp"
+    android:height="108dp"
+    android:viewportWidth="108"
+    android:viewportHeight="108">
+    <!-- MoodTrace launcher icon: calm mood arc -->
+    <path
+        android:fillColor="#5E7A6E"
+        android:pathData="M54,24a30,30 0 1,1 -0.1,0Z" />
+    <path
+        android:fillColor="#FFFFFF"
+        android:pathData="M38,58a16,16 0 0,1 32,0a16,16 0 0,1 -32,0Z"
+        android:strokeColor="#FFFFFF"
+        android:strokeWidth="3" />
+    <path
+        android:fillColor="#F6DC8F"
+        android:pathData="M45,47a3.5,3.5 0 1,1 -0.1,0Z" />
+    <path
+        android:fillColor="#F6DC8F"
+        android:pathData="M63,47a3.5,3.5 0 1,1 -0.1,0Z" />
+</vector>

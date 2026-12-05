@@ -1,0 +1,9 @@
+{
+  "apk": "D:\\KimiData\\kimi\\tasks\\2026-12-05\\16-24-12-3707c32c\\MoodTrace\\.android-build\\run-yhbw0u69\\app-debug.apk",
+  "source_apk": "D:\\KimiData\\kimi\\tasks\\2026-12-05\\16-24-12-3707c32c\\MoodTrace\\app\\build\\outputs\\apk\\debug\\app-debug.apk",
+  "package": "com.moodtrace.app",
+  "task": ":app:assembleDebug",
+  "build_log": "D:\\KimiData\\kimi\\tasks\\2026-12-05\\16-24-12-3707c32c\\MoodTrace\\.android-build\\run-yhbw0u69\\build.log",
+  "sha256": "4a54a7858cca8367dfe12bb8791c255508175aade4623abbde5ee1066574d35a",
+  "rendering": "unverified"
+}

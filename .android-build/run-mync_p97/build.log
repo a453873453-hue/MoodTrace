@@ -1,0 +1,11 @@
+To honour the JVM settings for this build a single-use Daemon process will be forked. For more on this, please refer to https://docs.gradle.org/8.11.1/userguide/gradle_daemon.html#sec:disabling_the_daemon in the Gradle documentation.
+Daemon will be stopped at the end of the build 
+Observed package id 'platforms;android-34-ext12' in inconsistent location 'C:\Users\19058\.android-app-building\toolchain\sdk\platforms\android-34' (Expected 'C:\Users\19058\.android-app-building\toolchain\sdk\platforms\android-34-ext12')
+Observed package id 'platforms;android-34-ext12' in inconsistent location 'C:\Users\19058\.android-app-building\toolchain\sdk\platforms\android-34' (Expected 'C:\Users\19058\.android-app-building\toolchain\sdk\platforms\android-34-ext12')
+Checking the license for package Android SDK Platform 34 in C:\Users\19058\.android-app-building\toolchain\sdk\licenses
+License for package Android SDK Platform 34 accepted.
+Preparing "Install Android SDK Platform 34 (revision 3)".
+Warning: Package "Android SDK Platform 34" (platforms;android-34) should be installed in 
+"C:\Users\19058\.android-app-building\toolchain\sdk\platforms\android-34" but 
+"Android SDK Platform 34" (platforms;android-34-ext12) is already installed there.
+Installing in "C:\Users\19058\.android-app-building\toolchain\sdk\platforms\android-34-2" instead.

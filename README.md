@@ -39,3 +39,9 @@ best practice（最佳实践）
 ---
 
 Obsidian link
+
+---
+
+前端：React Native + Expo
+后端：Express
+数据库：PostgreSQL

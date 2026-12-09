@@ -35,3 +35,7 @@ HH代表必须人工操作的部分的人类操作耗时；
 ---
 
 best practice（最佳实践）
+
+---
+
+Obsidian link

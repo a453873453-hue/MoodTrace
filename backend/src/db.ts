@@ -5,16 +5,26 @@ import { config } from './config.js';
 types.setTypeParser(1082, (val: string) => val);
 
 /** 主连接池（业务库） */
-export const pool = new Pool({
-  host: config.pg.host,
-  port: config.pg.port,
-  user: config.pg.user,
-  password: config.pg.password,
-  database: config.pg.database,
-});
+export const pool = config.databaseUrl
+  ? new Pool({
+      connectionString: config.databaseUrl,
+      // 托管 Postgres（Neon/Supabase/Render）普遍要求 SSL；
+      // 连接串带 sslmode=disable 时关闭（用于本地验证 DATABASE_URL 模式）
+      ssl: config.databaseUrl.includes('sslmode=disable')
+        ? false
+        : { rejectUnauthorized: false },
+    })
+  : new Pool({
+      host: config.pg.host,
+      port: config.pg.port,
+      user: config.pg.user,
+      password: config.pg.password,
+      database: config.pg.database,
+    });
 
-/** 确保业务库存在：先连默认 postgres 库创建 */
+/** 确保业务库存在：先连默认 postgres 库创建（仅本地分项配置模式；DATABASE_URL 模式下库已由托管方建好） */
 async function ensureDatabase(): Promise<void> {
+  if (config.databaseUrl) return;
   const admin = new Pool({
     host: config.pg.host,
     port: config.pg.port,

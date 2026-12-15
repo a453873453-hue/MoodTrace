@@ -42,7 +42,7 @@ export default function OnboardingScreen() {
 
       <View style={styles.bottom}>
         <Text style={styles.privacy}>
-          你的记录仅保存在本机，不会上传。本应用不提供医学诊断或治疗建议。
+          你的记录保存在云端数据库，仅你本人可访问。本应用不提供医学诊断或治疗建议。
         </Text>
         <Pressable style={styles.startButton} onPress={start} accessibilityRole="button">
           <Text style={styles.startButtonText}>开始使用</Text>

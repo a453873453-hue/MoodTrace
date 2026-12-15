@@ -1,69 +1,85 @@
-# MoodTrace 云端部署指南（练手方案 B：Render + Cloudflare Pages）
+# MoodTrace 云端部署指南（Cloudflare 全免费栈）
 
-> 目标：Express + PostgreSQL 部署到 Render，Expo Web 静态站部署到 Cloudflare Pages。
-> 全程免费、免备案，预计 1 小时内跑通。
+> 最后更新：2026-12-15。早期基于 Render 的方案已废弃，本文档为当前唯一有效版本。
 
----
+## 架构总览
 
-## 第 1 步：把最新代码推到 GitHub
+| 层 | 服务 | 地址 |
+|---|---|---|
+| 前端 (Expo Web 静态包) | Cloudflare Pages | https://moodtrace-web.pages.dev |
+| 后端 API (Hono) | Cloudflare Workers | https://moodtrace-api.moodtrace.workers.dev |
+| 数据库 (PostgreSQL) | Neon 免费层（新加坡区） | 项目 `young-recipe-80695378` |
+
+后端同一份代码双端运行：
+- `src/index.ts` — Node 入口（本地开发，`@hono/node-server` + `pg`）
+- `src/worker.ts` — Cloudflare Workers 入口（线上，`@neondatabase/serverless`）
+
+## 账号归属
+
+- **Cloudflare**：a453873453@gmail.com，Account ID `59060ee6e92c1048ab4c88bf54678f9b`，OAuth 授权（无密码）。
+- **Neon**：组织 MoodTrace。连接串存于 `backend/.dev.vars`（已被 gitignore，**切勿提交**），同时以 `DATABASE_URL` secret 注入 Worker。
+- **GitHub**：https://github.com/a453873453-hue/MoodTrace
+
+## 免费层限制
+
+- Neon：0.5 GB 存储，计算按月有免费小时额度（约 191 h/月），闲置库自动休眠，冷启动约 1 s。
+- Cloudflare Workers：10 万次请求/天。
+- Cloudflare Pages：无限静态请求，带宽免费。
+
+## 后端：部署与更新
+
+工具链注意：本机 Kimi 自带的 node 是 Electron shim，会让 wrangler 参数解析报错。一律使用独立 Node：
 
 ```bash
-cd moodtrace-app
-git push origin main
+NODE=../../toolchain/node/node.exe   # 相对 moodtrace-app/backend
 ```
 
-（需要你的代理处于开启状态。）
+```bash
+# 首次部署（已完成）
+$NODE node_modules/wrangler/bin/wrangler.js deploy
 
-## 第 2 步：Render 上创建后端 + 数据库（约 10 分钟）
+# 更新 DATABASE_URL secret
+printf '%s' "<连接串>" | $NODE node_modules/wrangler/bin/wrangler.js secret put DATABASE_URL
 
-仓库里已经放好了 `render.yaml`（Blueprint 基础设施即代码），所以不需要手动配环境变量：
+# 本地开发（Node 模式，连本地 PG 或 Neon 均可，读 .dev.vars）
+npm run dev
 
-1. 打开 https://dashboard.render.com ，用 GitHub 账号登录
-2. 左侧 **New → Blueprint**
-3. 连接 GitHub，选择 `a453873453-hue/MoodTrace` 仓库
-4. Render 会自动识别 `render.yaml`，预览将创建：
-   - `moodtrace-backend`（Web 服务，Docker 构建，免费层）
-   - `moodtrace-db`（PostgreSQL 16，免费层）
-5. 点 **Apply**，等待构建完成（首次约 5–10 分钟）
-6. 完成后访问 `https://moodtrace-backend.onrender.com/api/health`，看到 `{"ok":true,...}` 即成功
+# 本地模拟 Workers 运行时（读 .dev.vars）
+npm run dev:worker
 
-> 免费层特性（练手够用，正式项目需知）：
-> - 15 分钟无请求自动休眠，冷启动 30–60 秒；前端有「后端不可达自动降级本地存储」兜底
-> - 免费 PostgreSQL 256MB，**90 天后过期**——届时迁 Neon 免费层即可（改一个环境变量）
-> - 之后每次 `git push` 自动重新部署（`autoDeploy: true`）
+# 类型检查
+npm run typecheck
+```
 
-## 第 3 步：Cloudflare Pages 部署前端（约 10 分钟）
+健康检查：`curl https://moodtrace-api.moodtrace.workers.dev/api/health`
 
-1. 打开 https://dash.cloudflare.com ，注册登录（免费）
-2. **Workers & Pages → Create → Pages → Connect to Git**，选择 MoodTrace 仓库
-3. 构建设置：
-   - Framework preset: **None**
-   - Root directory: `moodtrace-app/frontend`
-   - Build command: `npm ci && EXPO_PUBLIC_API_URL=https://moodtrace-backend.onrender.com npm run export:web`
-   - Build output directory: `dist`
-4. 点 **Save and Deploy**，约 3–5 分钟出站
+## 前端：构建与部署
 
-> 注意：`EXPO_PUBLIC_API_URL` 在**构建时**打包进 JS，以后换后端地址需要重新构建（Pages 里 Retry deployment 即可）。
+```bash
+cd moodtrace-app/frontend
 
-## 第 4 步：全链路验收
+# 构建（线上 API 地址在构建时经 EXPO_PUBLIC_API_URL 注入）
+EXPO_PUBLIC_API_URL="https://moodtrace-api.moodtrace.workers.dev" npm run export:web
 
-1. 打开 Pages 分配的域名（如 `https://moodtrace.pages.dev`）
-2. 走一遍：onboarding → 写日记 → 日历页确认数据存在
-3. 换浏览器/无痕窗口再确认数据仍在（证明走的是服务器而非本地缓存）
+# 上传到 Pages（项目 moodtrace-web 已创建）
+../backend/node_modules/.bin/  # 见下，用 toolchain node 调 wrangler
+```
 
----
+实际命令（Git Bash）：
 
-## 附：环境变量说明（后端）
+```bash
+export PATH="/d/KimiData/kimi/tasks/2026-12-05/16-24-12-3707c32c/toolchain/node:$PATH"
+EXPO_PUBLIC_API_URL="https://moodtrace-api.moodtrace.workers.dev" ./node_modules/.bin/expo export --platform web
+../../toolchain/node/node.exe ../backend/node_modules/wrangler/bin/wrangler.js pages deploy dist --project-name=moodtrace-web --branch=main
+```
 
-| 变量 | 说明 |
-|------|------|
-| `DATABASE_URL` | 由 render.yaml 自动注入，格式 `postgres://user:pass@host/db` |
-| `PORT` | Render 自动注入，应用已适配 |
+## 已知限制
 
-本地开发继续用 `PGHOST/PGPORT/PGUSER/PGPASSWORD/PGDATABASE`，互不影响。
+1. **本机网络访问**：`*.workers.dev` / `*.pages.dev` 在本机直连网络下被重置；需走 Karing 代理（3065/3067 端口）或用蜂窝网络访问。后续若需国内直连，可购买域名并绑定自定义域（无需备案，因托管在境外）。
+2. **日期时区**：`DATE` 列按 UTC 午夜存储，本地时区展示时可能偏差一天；待统一改为 `TIMESTAMPTZ` 或应用层换算。
+3. Pages 当前为**直接上传**模式（非 Git 自动构建），前端更新需手动重新执行构建+上传。
 
-## 附：数据库过期后迁移到 Neon（预留）
+## 下一步（待办）
 
-1. Neon（https://neon.tech ）注册 → 创建项目 → 复制连接串（ pooled 模式）
-2. Render → moodtrace-backend → Environment → 把 `DATABASE_URL` 换成 Neon 的
-3. Render → moodtrace-db → 用 `pg_dump` / Restore 导数据（或直接重来，练手数据无所谓）
+- EAS 构建 APK，走蒲公英内测分发（国内无需软著/备案）。
+- 埋点与运营数据平台（已立项，未动工）。

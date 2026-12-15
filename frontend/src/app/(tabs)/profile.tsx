@@ -122,7 +122,7 @@ export default function ProfileScreen() {
       <Card>
         <SectionTitle title="隐私说明" />
         <Text style={styles.bodyText}>
-          你的全部记录默认仅保存在本机，不会上传至任何第三方服务器。你可以随时导出或删除自己的全部数据。
+          你的全部记录保存在云端数据库，仅你本人可访问，不会分享给任何第三方。你可以随时导出或删除自己的全部数据。
         </Text>
       </Card>
 

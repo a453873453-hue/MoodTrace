@@ -1,42 +1,49 @@
-import express from 'express';
-import cors from 'cors';
-import { config } from './config.js';
-import { initDb, pool } from './db.js';
-import { entriesRouter } from './routes/entries.js';
-import { profileRouter } from './routes/profile.js';
-import { ValidationError } from './types.js';
+import { serve } from '@hono/node-server';
+import { Pool, types } from 'pg';
+import { createApp } from './app.js';
+import type { Db } from './db.js';
+import { initDb } from './schema.js';
 
-const app = express();
-app.use(cors());
-app.use(express.json({ limit: '1mb' }));
+// 后端配置：均可用环境变量覆盖
+// 本地开发用 PGHOST/PGPORT/... 分项配置；云端用 DATABASE_URL 连接串
+const config = {
+  port: Number(process.env.PORT ?? 4000),
+  databaseUrl: process.env.DATABASE_URL ?? '',
+  pg: {
+    host: process.env.PGHOST ?? '127.0.0.1',
+    port: Number(process.env.PGPORT ?? 5432),
+    user: process.env.PGUSER ?? 'postgres',
+    password: process.env.PGPASSWORD ?? 'postgres',
+    database: process.env.PGDATABASE ?? 'moodtrace',
+  },
+};
 
-app.get('/api/health', (_req, res) => {
-  res.json({ ok: true, service: 'moodtrace-backend', time: new Date().toISOString() });
-});
+// DATE 列（OID 1082）直接返回 'YYYY-MM-DD' 字符串，避免本地时区转换导致日期偏移
+types.setTypeParser(1082, (val: string) => val);
 
-app.use('/api/entries', entriesRouter);
-app.use('/api/profile', profileRouter);
-
-// 统一错误处理
-// eslint-disable-next-line @typescript-eslint/no-unused-vars
-app.use((err: unknown, _req: express.Request, res: express.Response, _next: express.NextFunction) => {
-  if (err instanceof ValidationError) {
-    res.status(400).json({ error: err.message });
-    return;
-  }
-  console.error('[api] 未处理错误:', err);
-  res.status(500).json({ error: '服务器内部错误' });
-});
+function createNodeDb(): Db {
+  const pool = config.databaseUrl
+    ? new Pool({
+        connectionString: config.databaseUrl,
+        // 托管 Postgres（Neon 等）要求 SSL；sslmode=disable 用于本地验证
+        ssl: config.databaseUrl.includes('sslmode=disable') ? false : { rejectUnauthorized: false },
+      })
+    : new Pool(config.pg);
+  return {
+    query: async (text, params) => {
+      const res = await pool.query(text, params as never[]);
+      return { rows: res.rows, rowCount: res.rowCount ?? 0 };
+    },
+  };}
 
 async function main() {
-  await initDb();
-  app.listen(config.port, () => {
-    console.log(`[api] MoodTrace 后端已启动: http://127.0.0.1:${config.port}/api/health`);
+  const db = createNodeDb();
+  await initDb(db);
+  const app = createApp(db);
+  serve({ fetch: app.fetch, port: config.port }, (info) => {
+    console.log(`[api] MoodTrace 后端已启动: http://127.0.0.1:${info.port}/api/health`);
   });
 }
-
-process.on('SIGINT', async () => { await pool.end(); process.exit(0); });
-process.on('SIGTERM', async () => { await pool.end(); process.exit(0); });
 
 main().catch((err) => {
   console.error('[api] 启动失败:', err);

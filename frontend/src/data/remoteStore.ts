@@ -1,5 +1,5 @@
-import type { EntryStore, ProfileStore } from './store';
-import type { DailyEntry, EntryInput, Profile } from './types';
+import type { EntryStore, ProfileStore, MedicationStore, DoseLogStore } from './store';
+import type { DailyEntry, EntryInput, Medication, MedicationInput, Profile, DoseLog } from './types';
 
 /**
  * Express + PostgreSQL 后端实现。
@@ -42,6 +42,27 @@ export const remoteProfileStore: ProfileStore = {
   saveProfile: async (profile) => {
     await request<Profile>('/api/profile', { method: 'PUT', body: JSON.stringify(profile) });
   },
+};
+
+export const remoteMedicationStore: MedicationStore = {
+  listMedications: () => request<Medication[]>('/api/medications'),
+  createMedication: (input: MedicationInput) =>
+    request<Medication>('/api/medications', { method: 'POST', body: JSON.stringify(input) }),
+  updateMedication: (id, input: MedicationInput) =>
+    request<Medication>(`/api/medications/${id}`, { method: 'PUT', body: JSON.stringify(input) }),
+  deleteMedication: (id) => request<void>(`/api/medications/${id}`, { method: 'DELETE' }),
+};
+
+export const remoteDoseLogStore: DoseLogStore = {
+  listDoseLogs: (from, to) => {
+    const qs = new URLSearchParams();
+    if (from) qs.set('from', from);
+    if (to) qs.set('to', to);
+    const suffix = qs.size > 0 ? `?${qs.toString()}` : '';
+    return request<DoseLog[]>(`/api/dose-logs${suffix}`);
+  },
+  takeDose: (input) =>
+    request<DoseLog>('/api/dose-logs', { method: 'POST', body: JSON.stringify(input) }),
 };
 
 /** 探测后端是否可达（短超时） */

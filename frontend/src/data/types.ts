@@ -48,3 +48,49 @@ export interface EntryInput {
   diaryText: string;
   notes: string;
 }
+
+// ---------- 用药提醒 ----------
+
+/** 一条提醒规则：本地时间 HH:MM + 场景标签（早饭后/午饭后/晚饭后/睡前/自定义） */
+export interface ReminderRule {
+  id: string;
+  timeOfDay: string;
+  sceneLabel: string;
+}
+
+export interface Medication {
+  id: string;
+  name: string;
+  /** 预置色板 hex */
+  color: string;
+  /** 剂量备注，如"半片" */
+  note: string;
+  sortOrder: number;
+  createdAt: number;
+  reminders: ReminderRule[];
+}
+
+export interface ReminderInput {
+  timeOfDay: string;
+  sceneLabel: string;
+}
+
+/** 新建/编辑药品时的表单输入 */
+export interface MedicationInput {
+  name: string;
+  color: string;
+  note: string;
+  reminders: ReminderInput[];
+}
+
+/** 一次用药打卡 */
+export interface DoseLog {
+  id: string;
+  reminderId: string;
+  /** 计划服用的本地日期 YYYY-MM-DD */
+  scheduledDate: string;
+  /** 计划时间 HH:MM */
+  scheduledTime: string;
+  /** 实际打卡时间 epoch ms */
+  takenAt: number;
+}

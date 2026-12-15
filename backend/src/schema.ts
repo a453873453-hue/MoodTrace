@@ -25,6 +25,30 @@ const STATEMENTS = [
     theme       TEXT NOT NULL DEFAULT 'light',
     onboarded   BOOLEAN NOT NULL DEFAULT FALSE
   )`,
+  // ---------- 用药提醒 ----------
+  `CREATE TABLE IF NOT EXISTS medications (
+    id          TEXT PRIMARY KEY,
+    name        TEXT NOT NULL,
+    color       TEXT NOT NULL,
+    note        TEXT NOT NULL DEFAULT '',
+    sort_order  INTEGER NOT NULL DEFAULT 0,
+    created_at  BIGINT NOT NULL
+  )`,
+  `CREATE TABLE IF NOT EXISTS medication_reminders (
+    id              TEXT PRIMARY KEY,
+    medication_id   TEXT NOT NULL REFERENCES medications(id) ON DELETE CASCADE,
+    time_of_day     TEXT NOT NULL,              -- 'HH:MM'，本地时间
+    scene_label     TEXT NOT NULL DEFAULT ''    -- 早饭后/午饭后/晚饭后/睡前/自定义
+  )`,
+  `CREATE TABLE IF NOT EXISTS dose_logs (
+    id              TEXT PRIMARY KEY,
+    reminder_id     TEXT NOT NULL REFERENCES medication_reminders(id) ON DELETE CASCADE,
+    scheduled_date  DATE NOT NULL,              -- 本地日期 'YYYY-MM-DD'
+    scheduled_time  TEXT NOT NULL,              -- 'HH:MM'，冗余存储防提醒改时间后失真
+    taken_at        BIGINT NOT NULL,
+    UNIQUE (reminder_id, scheduled_date)        -- 一天一次，重复打卡幂等
+  )`,
+  `CREATE INDEX IF NOT EXISTS idx_dose_logs_date ON dose_logs (scheduled_date)`,
 ];
 
 /** 启动时建表（幂等）。托管库已存在，无需 CREATE DATABASE。 */

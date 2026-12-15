@@ -36,6 +36,44 @@ export interface Profile {
   onboarded: boolean;
 }
 
+// ---------- 用药提醒 ----------
+
+export interface ReminderRule {
+  id: string;
+  timeOfDay: string; // 'HH:MM'，本地时间
+  sceneLabel: string; // 早饭后/午饭后/晚饭后/睡前/自定义
+}
+
+export interface Medication {
+  id: string;
+  name: string;
+  color: string;
+  note: string;
+  sortOrder: number;
+  createdAt: number;
+  reminders: ReminderRule[];
+}
+
+export interface ReminderInput {
+  timeOfDay: string;
+  sceneLabel: string;
+}
+
+export interface MedicationInput {
+  name: string;
+  color: string;
+  note: string;
+  reminders: ReminderInput[];
+}
+
+export interface DoseLog {
+  id: string;
+  reminderId: string;
+  scheduledDate: string; // YYYY-MM-DD（本地日期）
+  scheduledTime: string; // 'HH:MM'
+  takenAt: number;
+}
+
 const DATE_RE = /^\d{4}-\d{2}-\d{2}$/;
 
 function levelOrNull(v: unknown, field: string): number | null {
@@ -110,8 +148,7 @@ export function validateEntryInput(body: unknown): EntryInput {
 }
 
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
-export function rowToEntry(row: any): DailyEntry {
-  return {
+export function rowToEntry(row: any): DailyEntry {  return {
     id: row.id,
     date: row.date instanceof Date ? row.date.toISOString().slice(0, 10) : String(row.date).slice(0, 10),
     createdAt: Number(row.created_at),
@@ -125,5 +162,69 @@ export function rowToEntry(row: any): DailyEntry {
     nightAwakening: row.night_awakening,
     diaryText: row.diary_text,
     notes: row.notes,
+  };
+}
+
+// ---------- 用药提醒：校验与行映射 ----------
+
+const TIME_RE = /^([01]\d|2[0-3]):[0-5]\d$/;
+
+/** 校验新建/更新药品输入 */
+export function validateMedicationInput(body: unknown): MedicationInput {
+  if (typeof body !== 'object' || body == null) throw new ValidationError('请求体必须是 JSON 对象');
+  const b = body as Record<string, unknown>;
+
+  const name = typeof b.name === 'string' ? b.name.trim() : '';
+  if (name.length === 0) throw new ValidationError('药名不能为空');
+  if (name.length > 50) throw new ValidationError('药名不能超过 50 字');
+
+  const color = typeof b.color === 'string' ? b.color.trim() : '';
+  if (!/^#[0-9A-Fa-f]{6}$/.test(color)) throw new ValidationError('color 必须是 #RRGGBB 格式');
+
+  const note = typeof b.note === 'string' ? b.note.trim().slice(0, 200) : '';
+
+  const rawReminders = Array.isArray(b.reminders) ? b.reminders : [];
+  if (rawReminders.length === 0) throw new ValidationError('至少设置一个提醒时间');
+  if (rawReminders.length > 12) throw new ValidationError('每种药最多 12 个提醒');
+  const reminders: ReminderInput[] = rawReminders.map((r) => {
+    if (typeof r !== 'object' || r == null) throw new ValidationError('提醒规则格式错误');
+    const rr = r as Record<string, unknown>;
+    const timeOfDay = typeof rr.timeOfDay === 'string' ? rr.timeOfDay : '';
+    if (!TIME_RE.test(timeOfDay)) throw new ValidationError('提醒时间必须是 HH:MM 格式');
+    const sceneLabel = typeof rr.sceneLabel === 'string' ? rr.sceneLabel.trim().slice(0, 20) : '';
+    return { timeOfDay, sceneLabel };
+  });
+
+  return { name, color, note, reminders };
+}
+
+// eslint-disable-next-line @typescript-eslint/no-explicit-any
+export function rowToMedication(row: any, reminders: ReminderRule[]): Medication {
+  return {
+    id: row.id,
+    name: row.name,
+    color: row.color,
+    note: row.note,
+    sortOrder: row.sort_order,
+    createdAt: Number(row.created_at),
+    reminders,
+  };
+}
+
+// eslint-disable-next-line @typescript-eslint/no-explicit-any
+export function rowToReminderRule(row: any): ReminderRule {
+  return { id: row.id, timeOfDay: String(row.time_of_day).slice(0, 5), sceneLabel: row.scene_label };
+}
+
+// eslint-disable-next-line @typescript-eslint/no-explicit-any
+export function rowToDoseLog(row: any): DoseLog {
+  return {
+    id: row.id,
+    reminderId: row.reminder_id,
+    scheduledDate: row.scheduled_date instanceof Date
+      ? row.scheduled_date.toISOString().slice(0, 10)
+      : String(row.scheduled_date).slice(0, 10),
+    scheduledTime: String(row.scheduled_time).slice(0, 5),
+    takenAt: Number(row.taken_at),
   };
 }

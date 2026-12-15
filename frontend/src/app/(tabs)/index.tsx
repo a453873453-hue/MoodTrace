@@ -7,11 +7,19 @@ import { colors, ENERGY_LABELS, MOOD_COLORS, MOOD_LABELS, radius, SLEEP_QUALITY_
 import { formatCNDate, formatMinutes, formatTimeHM, todayString } from '@/utils/date';
 
 export default function TodayScreen() {
-  const { entries, profile } = useApp();
+  const { entries, profile, medications, doseLogs, checkinMode } = useApp();
   const router = useRouter();
   const today = todayString();
   const todayEntries = entriesOfDate(entries, today);
   const latest = todayEntries.length > 0 ? todayEntries[todayEntries.length - 1] : null;
+
+  // 小成就：开启打卡模式且今天全部提醒已打卡
+  const medAchievement = (() => {
+    if (!checkinMode) return false;
+    const logIds = new Set(doseLogs.filter((l) => l.scheduledDate === today).map((l) => l.reminderId));
+    const total = medications.reduce((n, m) => n + m.reminders.length, 0);
+    return total > 0 && medications.every((m) => m.reminders.every((r) => logIds.has(r.id)));
+  })();
 
   const timeOf = (ts: number) => {
     const d = new Date(ts);
@@ -65,6 +73,12 @@ export default function TodayScreen() {
       </Card>
 
       {/* 记录入口 */}
+      {medAchievement ? (
+        <Card style={styles.achievementCard}>
+          <Text style={styles.achievementText}>今天的药都按时吃完了，给自己一点肯定 🌿</Text>
+        </Card>
+      ) : null}
+
       <Pressable
         style={styles.primaryButton}
         onPress={() => router.push({ pathname: '/entry/edit', params: { date: today } })}
@@ -119,4 +133,6 @@ const styles = StyleSheet.create({
     alignItems: 'center',
   },
   primaryButtonText: { color: '#fff', fontSize: 16, fontWeight: '600' },
+  achievementCard: { backgroundColor: colors.primarySoft, borderColor: colors.primarySoft },
+  achievementText: { fontSize: 14, color: colors.primary, fontWeight: '500', lineHeight: 22 },
 });

@@ -81,5 +81,24 @@ EXPO_PUBLIC_API_URL="https://moodtrace-api.moodtrace.workers.dev" ./node_modules
 
 ## 下一步（待办）
 
-- EAS 构建 APK，走蒲公英内测分发（国内无需软著/备案）。
 - 埋点与运营数据平台（已立项，未动工）。
+
+## 附录：EAS 云构建 APK（2026-12-15 已跑通）
+
+> 结论：**本机 Windows 无法完成新架构 C++ 编译**——RN 0.82+ 仅支持新架构，
+> Codegen 镜像路径在任何盘符下都会超过 260 字符上限，而 CMAKE_OBJECT_PATH_MAX
+> 对 Ninja 生成器不生效、开长路径需管理员权限。因此 APK 一律走 EAS 云构建。
+
+- Expo 账号：`a453873453`（Google 登录，a453873453@gmail.com），组织 `moodtrace`
+- EAS 项目：`@a453873453/moodtrace`（projectId 在 app.json `extra.eas`）
+- CLI 认证：expo.dev → Access tokens → 个人访问令牌，经 `EXPO_TOKEN` 环境变量使用
+- 构建命令（在 `frontend/` 下，用 toolchain 独立 node 跑 eas）：
+
+```bash
+EXPO_TOKEN=<token> ../../toolchain/eas/node_modules/.bin/eas.cmd build \
+  --platform android --profile apk --non-interactive --no-wait
+```
+
+- `eas.json` 的 `apk` profile 已配置 `buildType: apk` 与线上 `EXPO_PUBLIC_API_URL`
+- 首个构建 ID：`e835f017-8a9b-41ef-9695-5fc62c10ccfb`（约 19 分钟，排队+编译）
+- 产物：`deliverables/MoodTrace-v1.0.0.apk`（约 96 MB，全 ABI，EAS 签名）

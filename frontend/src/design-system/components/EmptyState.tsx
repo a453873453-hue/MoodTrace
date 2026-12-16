@@ -1,8 +1,9 @@
 import React from 'react';
 import { StyleSheet, View } from 'react-native';
-import { colors, radius, spacing } from '../tokens';
-import { Icon, type IconName } from './Icon';
+import { spacing } from '../tokens';
+import { IconBadge } from './IconBadge';
 import { Text } from './Text';
+import type { IconName } from './Icon';
 
 export interface EmptyStateProps {
   icon: IconName;
@@ -16,14 +17,12 @@ export interface EmptyStateProps {
 export function EmptyState({ icon, title, description, action }: EmptyStateProps) {
   return (
     <View style={styles.container}>
-      <View style={styles.iconWrap}>
-        <Icon name={icon} size={24} tone="inkTertiary" />
-      </View>
-      <Text variant="bodyStrong" align="center">
+      <IconBadge icon={icon} tone="soft" size={60} />
+      <Text variant="heading" align="center" style={styles.title}>
         {title}
       </Text>
       {description ? (
-        <Text variant="caption" tone="inkSecondary" align="center">
+        <Text variant="body" tone="inkSecondary" align="center">
           {description}
         </Text>
       ) : null}
@@ -34,13 +33,5 @@ export function EmptyState({ icon, title, description, action }: EmptyStateProps
 
 const styles = StyleSheet.create({
   container: { alignItems: 'center', gap: spacing.xs, paddingVertical: spacing.xl },
-  iconWrap: {
-    width: 56,
-    height: 56,
-    borderRadius: radius.md,
-    backgroundColor: colors.surfaceMuted,
-    alignItems: 'center',
-    justifyContent: 'center',
-    marginBottom: spacing.xs,
-  },
+  title: { fontWeight: '400', marginTop: spacing.sm },
 });

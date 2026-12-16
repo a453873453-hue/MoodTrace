@@ -10,15 +10,15 @@ export interface IconButtonProps {
   onPress: () => void;
   accessibilityLabel: string;
   size?: number;
-  /** muted 灰底；raised 白底带投影（顶部栏）；accent 强调底；inverse 渐变卡片上的半透明底 */
+  /** muted 凹入灰底；raised 白色凸起（顶部栏、卡片内）；accent 强调底；inverse 渐变卡片上的半透明底 */
   tone?: IconButtonTone;
   disabled?: boolean;
   style?: StyleProp<ViewStyle>;
 }
 
 const TONE_STYLE: Record<IconButtonTone, ViewStyle> = {
-  muted: { backgroundColor: colors.surfaceMuted },
-  raised: { backgroundColor: colors.surface, ...shadows.card },
+  muted: { backgroundColor: colors.surfaceMuted, ...shadows.inset },
+  raised: { backgroundColor: colors.surface, ...shadows.raised },
   accent: { backgroundColor: colors.accentSoft },
   inverse: { backgroundColor: colors.inverseMuted },
 };
@@ -29,7 +29,7 @@ const ICON_COLOR: Record<IconButtonTone, string> = {
   inverse: colors.inkInverse,
 };
 
-/** 圆形 / 圆角方形图标按钮 */
+/** 圆角方块图标按钮 */
 export function IconButton({
   icon,
   onPress,
@@ -50,13 +50,13 @@ export function IconButton({
       style={({ pressed }) => [
         styles.base,
         TONE_STYLE[tone],
-        { width: size, height: size, borderRadius: Math.min(radius.sm, size / 2) },
+        { width: size, height: size, borderRadius: Math.min(radius.md, Math.round(size * 0.36)) },
         pressed && styles.pressed,
         disabled && styles.disabled,
         style,
       ]}
     >
-      <Icon name={icon} size={Math.round(size * 0.45)} color={ICON_COLOR[tone]} />
+      <Icon name={icon} size={Math.round(size * 0.42)} color={ICON_COLOR[tone]} />
     </Pressable>
   );
 }

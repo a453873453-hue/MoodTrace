@@ -10,6 +10,7 @@ export { Icon, ICONS, type IconName, type IconProps } from './components/Icon';
 export { Surface, type SurfaceProps, type SurfaceVariant } from './components/Surface';
 export { Button, type ButtonProps, type ButtonVariant, type ButtonSize } from './components/Button';
 export { IconButton, type IconButtonProps, type IconButtonTone } from './components/IconButton';
+export { IconBadge, type IconBadgeProps, type IconBadgeTone } from './components/IconBadge';
 export { Chip, type ChipProps } from './components/Chip';
 export { SegmentedControl, type SegmentedControlProps, type SegmentOption } from './components/SegmentedControl';
 export { ListRow, type ListRowProps } from './components/ListRow';

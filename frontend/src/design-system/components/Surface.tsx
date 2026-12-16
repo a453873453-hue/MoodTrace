@@ -1,12 +1,12 @@
 import React from 'react';
 import { Pressable, StyleSheet, View, type StyleProp, type ViewStyle } from 'react-native';
-import { colors, gradients, layout, radius, shadows, spacing, type RadiusToken, type SpacingToken } from '../tokens';
+import { colors, gradients, radius, shadows, spacing, type RadiusToken, type SpacingToken } from '../tokens';
 
 export type SurfaceVariant = 'plain' | 'muted' | 'sunken' | 'accent' | 'accentSoft';
 
 export interface SurfaceProps {
   children: React.ReactNode;
-  /** plain 白色卡片；muted/sunken 灰色；accent 薰衣草渐变；accentSoft 浅渐变 */
+  /** plain 白色卡片；muted 灰色卡片；sunken 下沉；accent 薰衣草渐变；accentSoft 浅渐变 */
   variant?: SurfaceVariant;
   padding?: SpacingToken | 'none';
   rounded?: RadiusToken;
@@ -25,6 +25,24 @@ const BACKGROUND: Record<SurfaceVariant, ViewStyle> = {
   accentSoft: { backgroundColor: colors.accentSoft, backgroundImage: gradients.accentSoft },
 };
 
+const SHADOW: Record<SurfaceVariant, ViewStyle> = {
+  plain: shadows.card,
+  muted: shadows.card,
+  sunken: shadows.none,
+  accent: shadows.glow,
+  accentSoft: shadows.card,
+};
+
+/** 渐变卡的内发光：左上提亮、右下压暗，让卡片有"软枕"一样的体积感 */
+function GlowOverlay({ rounded }: { rounded: RadiusToken }) {
+  return (
+    <>
+      <View pointerEvents="none" style={[StyleSheet.absoluteFill, { borderRadius: radius[rounded], backgroundImage: gradients.accentHighlight }]} />
+      <View pointerEvents="none" style={[StyleSheet.absoluteFill, { borderRadius: radius[rounded], backgroundImage: gradients.accentShade }]} />
+    </>
+  );
+}
+
 /** 卡片 / 分组容器。所有内容块都放在 Surface 里，不直接用裸 View */
 export function Surface({
   children,
@@ -40,8 +58,14 @@ export function Surface({
     ...BACKGROUND[variant],
     borderRadius: radius[rounded],
     padding: padding === 'none' ? 0 : spacing[padding],
-    ...(flat ? shadows.none : shadows.card),
+    ...(flat ? shadows.none : SHADOW[variant]),
   };
+  const content = (
+    <>
+      {variant === 'accent' ? <GlowOverlay rounded={rounded} /> : null}
+      {children}
+    </>
+  );
 
   if (onPress) {
     return (
@@ -51,16 +75,13 @@ export function Surface({
         accessibilityLabel={accessibilityLabel}
         style={({ pressed }) => [base, pressed && styles.pressed, style]}
       >
-        {children}
+        {content}
       </Pressable>
     );
   }
-  return <View style={[base, style]}>{children}</View>;
+  return <View style={[base, style]}>{content}</View>;
 }
 
 const styles = StyleSheet.create({
-  pressed: { opacity: 0.85, transform: [{ scale: 0.99 }] },
+  pressed: { opacity: 0.9, transform: [{ scale: 0.99 }] },
 });
-
-/** 卡片默认内边距的简写，供页面排版时引用 */
-export const CARD_PADDING = layout.cardPadding;

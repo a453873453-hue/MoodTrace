@@ -16,26 +16,35 @@ export interface BarChartProps {
   labelTone?: ColorToken;
 }
 
-/** 迷你柱状图：纯 View 实现，用于概览卡片 */
-export function BarChart({ values, height = 48, color = colors.ink, highlightIndex, labels, labelTone = 'inkTertiary' }: BarChartProps) {
+/** 迷你柱状图：细线柱，用于概览卡片 */
+export function BarChart({
+  values,
+  height = 48,
+  color = colors.ink,
+  highlightIndex,
+  labels,
+  labelTone = 'inkTertiary',
+}: BarChartProps) {
   const max = Math.max(1, ...values.map((v) => v ?? 0));
   return (
     <View style={styles.container}>
       <View style={[styles.plot, { height }]}>
         {values.map((v, i) => {
-          const ratio = v == null ? 0 : Math.max(v / max, 0.06);
+          const highlighted = i === highlightIndex;
+          const ratio = v == null ? 0 : Math.max(v / max, 0.08);
           return (
-            <View
-              key={i}
-              style={[
-                styles.bar,
-                {
-                  height: Math.max(ratio * height, v == null ? 0 : 2),
-                  backgroundColor: i === highlightIndex ? colors.accentDeep : color,
-                  opacity: v == null ? 0 : i === highlightIndex ? 1 : 0.35,
-                },
-              ]}
-            />
+            <View key={i} style={styles.slot}>
+              <View
+                style={[
+                  styles.bar,
+                  {
+                    height: Math.max(ratio * (height - 2), v == null ? 0 : 2),
+                    backgroundColor: color,
+                    opacity: v == null ? 0 : highlighted ? 1 : 0.28,
+                  },
+                ]}
+              />
+            </View>
           );
         })}
       </View>
@@ -58,7 +67,8 @@ export function BarChart({ values, height = 48, color = colors.ink, highlightInd
 
 const styles = StyleSheet.create({
   container: { gap: spacing.xs },
-  plot: { flexDirection: 'row', alignItems: 'flex-end', gap: 3, borderBottomWidth: 1, borderBottomColor: colors.divider },
-  bar: { flex: 1, borderRadius: 1.5, minWidth: 2 },
+  plot: { flexDirection: 'row', alignItems: 'flex-end', borderBottomWidth: StyleSheet.hairlineWidth, borderBottomColor: colors.divider },
+  slot: { flex: 1, alignItems: 'center', justifyContent: 'flex-end', height: '100%' },
+  bar: { width: 2, borderRadius: 1 },
   labels: { flexDirection: 'row', justifyContent: 'space-between' },
 });

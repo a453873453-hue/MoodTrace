@@ -17,7 +17,7 @@ export interface TabBarItemConfig {
 
 export type TabBarProps = RouterTabBarProps & TabBarItemConfig;
 
-/** 悬浮底部导航：白色圆角条，选中项为灰色圆角方块底 */
+/** 悬浮底部导航：白色圆角条，选中项为凹入的灰色圆角方块 */
 export function TabBar({ state, descriptors, emitter, navigateToTab, insets, icons, showLabels = false }: TabBarProps) {
   return (
     <View style={[styles.wrapper, { paddingBottom: Math.max(insets.bottom, spacing.sm) }]}>
@@ -40,7 +40,7 @@ export function TabBar({ state, descriptors, emitter, navigateToTab, insets, ico
               style={({ pressed }) => [styles.item, pressed && styles.pressed]}
             >
               <View style={[styles.iconWrap, focused && styles.iconWrapActive]}>
-                <Icon name={iconName} size={layout.icon} tone={focused ? 'ink' : 'inkTertiary'} />
+                <Icon name={iconName} size={24} tone={focused ? 'ink' : 'inkTertiary'} />
               </View>
               {showLabels ? (
                 <Text variant="caption" tone={focused ? 'ink' : 'inkTertiary'}>
@@ -68,19 +68,19 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     alignItems: 'center',
     height: layout.tabBarHeight,
-    paddingHorizontal: spacing.xs,
+    padding: spacing.xs,
     borderRadius: radius.xl,
     backgroundColor: colors.surface,
     ...shadows.floating,
   },
   item: { flex: 1, alignItems: 'center', justifyContent: 'center', gap: 2 },
   iconWrap: {
-    width: 52,
-    height: 52,
+    width: 56,
+    height: 56,
     borderRadius: radius.md,
     alignItems: 'center',
     justifyContent: 'center',
   },
-  iconWrapActive: { backgroundColor: colors.surfaceMuted },
+  iconWrapActive: { backgroundColor: colors.surfaceMuted, borderRadius: radius.md, ...shadows.insetSoft },
   pressed: { opacity: 0.7 },
 });

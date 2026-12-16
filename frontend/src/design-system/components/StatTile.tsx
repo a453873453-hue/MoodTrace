@@ -1,8 +1,9 @@
 import React from 'react';
 import { StyleSheet, View } from 'react-native';
 import { colors, radius, spacing } from '../tokens';
-import { Icon, type IconName } from './Icon';
+import { IconBadge } from './IconBadge';
 import { Text } from './Text';
+import type { IconName } from './Icon';
 
 export interface StatTileProps {
   /** 小号大写标签（MOOD / ENERGY / 睡眠） */
@@ -26,22 +27,18 @@ export function StatTile({ label, value, caption, icon, progress, progressColor 
         <Text variant="label" tone="inkSecondary">
           {label}
         </Text>
-        {icon ? (
-          <View style={styles.iconWrap}>
-            <Icon name={icon} size={16} tone="inkSecondary" />
-          </View>
-        ) : null}
+        {icon ? <IconBadge icon={icon} tone="soft" size={32} /> : null}
       </View>
       <Text variant="metric">{value}</Text>
+      {progress != null ? (
+        <View style={styles.track}>
+          <View style={[styles.fill, { width: `${Math.min(Math.max(progress, 0), 1) * 100}%`, backgroundColor: progressColor ?? colors.accentDeep }]} />
+        </View>
+      ) : null}
       {caption ? (
         <Text variant="caption" tone="inkSecondary">
           {caption}
         </Text>
-      ) : null}
-      {progress != null ? (
-        <View style={styles.track}>
-          <View style={[styles.fill, { width: `${Math.min(Math.max(progress, 0), 1) * 100}%`, backgroundColor: progressColor ?? colors.accent }]} />
-        </View>
       ) : null}
     </View>
   );
@@ -50,14 +47,6 @@ export function StatTile({ label, value, caption, icon, progress, progressColor 
 const styles = StyleSheet.create({
   container: { gap: spacing.xs },
   header: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' },
-  iconWrap: {
-    width: 28,
-    height: 28,
-    borderRadius: radius.xs,
-    backgroundColor: colors.surfaceMuted,
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
-  track: { height: 6, borderRadius: 3, backgroundColor: colors.surfaceSunken, overflow: 'hidden', marginTop: spacing.xxs },
-  fill: { height: 6, borderRadius: 3 },
+  track: { height: 4, borderRadius: radius.pill, backgroundColor: colors.surfaceSunken, overflow: 'hidden', marginVertical: spacing.xxs },
+  fill: { height: 4, borderRadius: radius.pill },
 });

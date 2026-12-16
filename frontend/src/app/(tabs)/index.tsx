@@ -6,10 +6,10 @@ import { useSession } from '@/data/session';
 import { EntryRow } from '@/components/EntryRow';
 import type { DailyEntry } from '@/data/types';
 import {
-  Avatar, BarChart, colors, EmptyState, Icon, radius, Screen, SectionHeader, shadows, spacing, StepChart, Surface, Text,
+  Avatar, BarChart, colors, EmptyState, Icon, IconBadge, radius, Screen, SectionHeader, shadows, spacing, StepChart, Surface, Text, TopBar,
 } from '@/design-system';
 import { ENERGY_LABELS, levelToPercent, MOOD_COLORS, MOOD_LABELS, SLEEP_QUALITY_LABELS } from '@/theme';
-import { addDays, formatCNDate, formatMinutes, formatTimeHM, todayString } from '@/utils/date';
+import { addDays, formatMinutes, formatTimeHM, todayString } from '@/utils/date';
 
 type Metric = 'mood' | 'energy';
 
@@ -69,14 +69,12 @@ export default function TodayScreen() {
     return '与昨天相同';
   })();
 
-  const energyCaption = (() => {
-    if (metrics.energy == null) return '今天还没有记录精力';
-    if (metrics.energyPrev == null) return '昨天没有记录';
-    const diff = (metrics.energy - metrics.energyPrev) * 20;
-    if (diff > 0) return `较昨天 +${diff}%`;
-    if (diff < 0) return `较昨天 −${Math.abs(diff)}%`;
-    return '与昨天相同';
+  const energyDelta = (() => {
+    if (metrics.energy == null || metrics.energyPrev == null) return null;
+    return (metrics.energy - metrics.energyPrev) * 20;
   })();
+  const energyDeltaText =
+    energyDelta == null ? '昨天没有记录' : energyDelta > 0 ? `+${energyDelta}%` : energyDelta < 0 ? `−${Math.abs(energyDelta)}%` : '持平';
 
   const sleepInfo = (() => {
     if (!latest) return null;
@@ -92,33 +90,34 @@ export default function TodayScreen() {
 
   return (
     <Screen bottomInset={120}>
-      {/* 问候 */}
+      {/* 顶部栏 + 问候 */}
+      <TopBar
+        right={
+          <Pressable onPress={() => router.push('/profile')} accessibilityRole="button" accessibilityLabel="我的">
+            <Avatar name={profile.nickname || email || undefined} size={56} />
+          </Pressable>
+        }
+      />
       <View style={styles.header}>
-        <View style={styles.greeting}>
-          <Text variant="display">{profile.nickname ? `你好，${profile.nickname}` : '你好'}</Text>
-          <Text variant="body" tone="inkSecondary">
-            今天感觉怎么样？
-          </Text>
-          <Text variant="caption" tone="inkTertiary">
-            {formatCNDate(today)}
-          </Text>
-        </View>
-        <Pressable onPress={() => router.push('/profile')} accessibilityRole="button" accessibilityLabel="我的">
-          <Avatar name={profile.nickname || email || undefined} />
-        </Pressable>
+        <Text variant="display">{profile.nickname ? `你好，${profile.nickname}` : '你好'}</Text>
+        <Text variant="body" tone="inkSecondary">
+          今天感觉怎么样？
+        </Text>
       </View>
 
       {/* 记录入口 */}
       <Surface variant="muted" padding="md" onPress={() => router.push({ pathname: '/entry/edit', params: { date: today } })}>
         <View style={styles.checkin}>
           <View style={styles.checkinText}>
-            <Text variant="bodyStrong">{latest == null ? '记录今天状态' : '再记录一次'}</Text>
-            <Text variant="caption" tone="inkSecondary">
+            <Text variant="heading" style={styles.regular}>
+              {latest == null ? '记录今天状态' : '再记录一次'}
+            </Text>
+            <Text variant="body" tone="inkSecondary">
               只需要一分钟
             </Text>
           </View>
           <View style={styles.arrowBox}>
-            <Icon name="arrowRight" size={20} />
+            <Icon name="arrowRight" size={22} />
           </View>
         </View>
       </Surface>
@@ -136,9 +135,7 @@ export default function TodayScreen() {
                 <Text variant="label" tone="inkInverseSoft">
                   情绪
                 </Text>
-                <View style={styles.inverseBadge}>
-                  <Icon name="heart" size={16} tone="inkInverse" />
-                </View>
+                <IconBadge icon="heart" tone="inverse" size={34} />
               </View>
               <Text variant="title" tone="inkInverse">
                 {metrics.mood != null ? MOOD_LABELS[metrics.mood] : '未记录'}
@@ -156,13 +153,15 @@ export default function TodayScreen() {
                 <Text variant="label" tone="inkSecondary">
                   精力
                 </Text>
-                <View style={styles.badge}>
-                  <Icon name="zap" size={16} tone="inkSecondary" />
-                </View>
+                <IconBadge icon="zap" tone="soft" size={34} />
               </View>
               <Text variant="metric">{metrics.energy != null ? `${levelToPercent(metrics.energy)}%` : '—'}</Text>
               <Text variant="caption" tone="inkSecondary">
-                {metrics.energy != null ? `${ENERGY_LABELS[metrics.energy]} · ${energyCaption}` : energyCaption}
+                {metrics.energy != null ? `${ENERGY_LABELS[metrics.energy]} · ` : ''}
+                <Text variant="caption" tone={energyDelta != null && energyDelta > 0 ? 'positive' : 'inkSecondary'}>
+                  {energyDeltaText}
+                </Text>
+                {energyDelta != null ? ' 较昨天' : ''}
               </Text>
               <View style={styles.tileChart}>
                 <BarChart values={metrics.energyWeek} highlightIndex={6} labels={WEEK_LABELS} />
@@ -171,13 +170,13 @@ export default function TodayScreen() {
           </View>
 
           {sleepInfo ? (
-            <Surface padding="md">
+            <Surface variant="muted" padding="md">
               <View style={styles.sleepRow}>
-                <View style={styles.badgeLarge}>
-                  <Icon name="moon" size={20} tone="inkSecondary" />
-                </View>
+                <IconBadge icon="moon" tone="inset" shape="square" size={48} />
                 <View style={styles.sleepText}>
-                  <Text variant="bodyStrong">昨晚睡眠</Text>
+                  <Text variant="heading" style={styles.regular}>
+                    昨晚睡眠
+                  </Text>
                   {sleepInfo.detail ? (
                     <Text variant="caption" tone="inkSecondary">
                       {sleepInfo.detail}
@@ -188,20 +187,14 @@ export default function TodayScreen() {
               </View>
             </Surface>
           ) : null}
-
-          <Text variant="caption" tone="inkTertiary">
-            最近一次记录于 {timeOf(latest.createdAt)}
-          </Text>
         </>
       )}
 
       {medAchievement ? (
-        <Surface variant="accentSoft" padding="md">
+        <Surface variant="accent" padding="md">
           <View style={styles.achievement}>
-            <View style={styles.badge}>
-              <Icon name="award" size={18} tone="accentDeep" />
-            </View>
-            <Text variant="body" tone="accentDeep" style={styles.achievementText}>
+            <IconBadge icon="award" tone="inverse" size={40} />
+            <Text variant="body" tone="inkInverse" style={styles.achievementText}>
               今天的药都按时吃完了，给自己一点肯定 🌿
             </Text>
           </View>
@@ -211,7 +204,7 @@ export default function TodayScreen() {
       {/* 今日全部记录 */}
       {todayEntries.length > 0 ? (
         <>
-          <SectionHeader title="今日记录" hint="同一天的多条记录按时间排列" />
+          <SectionHeader title="今日记录" hint={`同一天的多条记录按时间排列 · 最近一次 ${timeOf(latest?.createdAt ?? 0)}`} />
           <Surface padding="none">
             {todayEntries.map((e, i) => (
               <EntryRow
@@ -231,48 +224,24 @@ export default function TodayScreen() {
 }
 
 const styles = StyleSheet.create({
-  header: { flexDirection: 'row', alignItems: 'flex-start', justifyContent: 'space-between', gap: spacing.md, paddingTop: spacing.xs },
-  greeting: { flex: 1, gap: 2 },
+  header: { gap: 2, paddingTop: spacing.xs },
+  regular: { fontWeight: '400' },
   checkin: { flexDirection: 'row', alignItems: 'center', gap: spacing.md },
   checkinText: { flex: 1, gap: 2 },
   arrowBox: {
-    width: 52,
-    height: 52,
+    width: 56,
+    height: 56,
     borderRadius: radius.md,
     backgroundColor: colors.surface,
     alignItems: 'center',
     justifyContent: 'center',
-    ...shadows.card,
+    ...shadows.raised,
   },
   tiles: { flexDirection: 'row', gap: spacing.sm },
-  tile: { flex: 1, gap: spacing.xs, minHeight: 208 },
+  tile: { flex: 1, gap: spacing.xs, minHeight: 212 },
   tileHeader: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' },
   tileChart: { marginTop: 'auto' },
-  badge: {
-    width: 28,
-    height: 28,
-    borderRadius: radius.xs,
-    backgroundColor: colors.surfaceMuted,
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
-  badgeLarge: {
-    width: 44,
-    height: 44,
-    borderRadius: radius.sm,
-    backgroundColor: colors.surfaceMuted,
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
-  inverseBadge: {
-    width: 28,
-    height: 28,
-    borderRadius: radius.xs,
-    backgroundColor: colors.inverseMuted,
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
-  sleepRow: { flexDirection: 'row', alignItems: 'center', gap: spacing.sm },
+  sleepRow: { flexDirection: 'row', alignItems: 'center', gap: spacing.md },
   sleepText: { flex: 1, gap: 2 },
   achievement: { flexDirection: 'row', alignItems: 'center', gap: spacing.sm },
   achievementText: { flex: 1 },

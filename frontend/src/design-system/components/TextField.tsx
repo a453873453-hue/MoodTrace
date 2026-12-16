@@ -1,6 +1,6 @@
 import React, { useRef, useState } from 'react';
 import { Pressable, StyleSheet, TextInput, View, type TextInputProps } from 'react-native';
-import { colors, radius, spacing } from '../tokens';
+import { colors, radius, shadows, spacing } from '../tokens';
 import { Icon, type IconName } from './Icon';
 import { Text } from './Text';
 
@@ -15,7 +15,7 @@ export interface TextFieldProps extends Omit<TextInputProps, 'style'> {
   multiline?: boolean;
 }
 
-/** 输入框：灰底下沉风格，无描边，聚焦时为强调色 */
+/** 输入框：凹入风格，无描边，聚焦时为强调色 */
 export function TextField({ label, error, helperText, rightIcon, onRightIconPress, multiline, ...rest }: TextFieldProps) {
   const [focused, setFocused] = useState(false);
   const inputRef = useRef<React.ComponentRef<typeof TextInput>>(null);
@@ -71,10 +71,11 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     alignItems: 'center',
     gap: spacing.xs,
-    minHeight: 52,
+    minHeight: 54,
     paddingHorizontal: spacing.md,
     borderRadius: radius.md,
     backgroundColor: colors.surfaceMuted,
+    ...shadows.insetSoft,
     borderWidth: 1.5,
     borderColor: 'transparent',
   },

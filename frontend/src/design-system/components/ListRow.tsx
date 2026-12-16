@@ -1,7 +1,8 @@
 import React from 'react';
 import { Pressable, StyleSheet, View, type StyleProp, type ViewStyle } from 'react-native';
-import { colors, radius, spacing } from '../tokens';
+import { colors, spacing } from '../tokens';
 import { Icon, type IconName } from './Icon';
+import { IconBadge } from './IconBadge';
 import { Text } from './Text';
 
 export interface ListRowProps {
@@ -37,11 +38,7 @@ export function ListRow({
 }: ListRowProps) {
   const body = (
     <>
-      {icon ? (
-        <View style={styles.iconWrap}>
-          <Icon name={icon} size={18} tone={danger ? 'danger' : 'inkSecondary'} />
-        </View>
-      ) : null}
+      {icon ? <IconBadge icon={icon} tone={danger ? 'accent' : 'inset'} shape="square" size={40} /> : null}
       <View style={styles.texts}>
         <Text variant="body" tone={danger ? 'danger' : 'ink'}>
           {title}
@@ -58,7 +55,7 @@ export function ListRow({
         </Text>
       ) : null}
       {right}
-      {chevron ? <Icon name="chevronRight" size={18} tone="inkTertiary" /> : null}
+      {chevron ? <Icon name="chevronRight" size={18} tone="inkSecondary" /> : null}
     </>
   );
 
@@ -82,17 +79,9 @@ const styles = StyleSheet.create({
     gap: spacing.sm,
     paddingVertical: spacing.md,
     paddingHorizontal: spacing.lg,
-    minHeight: 52,
+    minHeight: 56,
   },
   divider: { borderBottomWidth: StyleSheet.hairlineWidth, borderBottomColor: colors.divider },
-  iconWrap: {
-    width: 32,
-    height: 32,
-    borderRadius: radius.xs,
-    backgroundColor: colors.surfaceMuted,
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
   texts: { flex: 1, gap: 2 },
   pressed: { opacity: 0.7 },
 });

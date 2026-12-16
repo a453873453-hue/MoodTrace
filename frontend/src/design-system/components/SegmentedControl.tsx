@@ -1,6 +1,6 @@
 import React from 'react';
 import { Pressable, StyleSheet, View, type StyleProp, type ViewStyle } from 'react-native';
-import { colors, gradients, radius, spacing } from '../tokens';
+import { colors, gradients, radius, shadows, spacing } from '../tokens';
 import { Text } from './Text';
 
 export interface SegmentOption<T extends string> {
@@ -15,7 +15,7 @@ export interface SegmentedControlProps<T extends string> {
   style?: StyleProp<ViewStyle>;
 }
 
-/** 分段切换（Today / Week / Month、最近 7/30/90 天）。选中项为薰衣草渐变 */
+/** 分段切换（Today / Week / Month）。选中项为薰衣草渐变胶囊，无底轨 */
 export function SegmentedControl<T extends string>({ options, value, onChange, style }: SegmentedControlProps<T>) {
   return (
     <View style={[styles.track, style]} accessibilityRole="tablist">
@@ -29,7 +29,7 @@ export function SegmentedControl<T extends string>({ options, value, onChange, s
             accessibilityState={{ selected }}
             style={({ pressed }) => [styles.item, selected && styles.itemSelected, pressed && styles.pressed]}
           >
-            <Text variant="bodyStrong" tone={selected ? 'inkInverse' : 'inkSecondary'}>
+            <Text variant="body" tone={selected ? 'inkInverse' : 'inkSecondary'}>
               {opt.label}
             </Text>
           </Pressable>
@@ -40,20 +40,14 @@ export function SegmentedControl<T extends string>({ options, value, onChange, s
 }
 
 const styles = StyleSheet.create({
-  track: {
-    flexDirection: 'row',
-    gap: spacing.xs,
-    padding: spacing.xxs,
-    borderRadius: radius.md,
-    backgroundColor: colors.surfaceMuted,
-  },
+  track: { flexDirection: 'row', gap: spacing.xs },
   item: {
     flex: 1,
-    height: 40,
+    height: 48,
     alignItems: 'center',
     justifyContent: 'center',
-    borderRadius: radius.sm,
+    borderRadius: radius.md,
   },
-  itemSelected: { backgroundColor: colors.accent, backgroundImage: gradients.accent },
+  itemSelected: { backgroundColor: colors.accent, backgroundImage: gradients.accent, ...shadows.glow },
   pressed: { opacity: 0.85 },
 });

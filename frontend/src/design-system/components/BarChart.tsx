@@ -38,9 +38,10 @@ export function BarChart({
                 style={[
                   styles.bar,
                   {
-                    height: Math.max(ratio * (height - 2), v == null ? 0 : 2),
+                    // 无数据的日期只留一个很淡的基线刻度，不画成数据
+                    height: v == null ? 2 : Math.max(ratio * (height - 2), 2),
                     backgroundColor: color,
-                    opacity: v == null ? 0 : highlighted ? 1 : 0.28,
+                    opacity: v == null ? 0.1 : highlighted ? 1 : 0.28,
                   },
                 ]}
               />

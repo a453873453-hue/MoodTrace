@@ -23,7 +23,7 @@ export default function OnboardingScreen() {
   return (
     <Screen scroll={false} contentStyle={styles.content}>
       <View style={styles.top}>
-        <BrandMark size="lg" />
+        <BrandMark size="lg" wave />
         <Text variant="body" tone="inkSecondary" align="center">
           不再只靠记忆回答「我最近还好吗」
         </Text>

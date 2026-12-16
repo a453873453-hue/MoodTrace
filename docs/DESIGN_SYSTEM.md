@@ -60,7 +60,7 @@ import { Screen, Surface, Text, Button, colors, spacing } from '@/design-system'
 | `divider` | `#ECEAE6` | 列表分隔线 |
 | `overlay` | `rgba(23,23,27,0.4)` | 弹窗遮罩 |
 
-渐变：`gradients.accent`（强调卡片、选中分段）、`gradients.accentSoft`（浅渐变）。渐变写在 `backgroundImage` 上，不需要额外依赖。
+渐变：`gradients.accent`（强调卡片、选中分段）、`gradients.accentStrong`（主按钮，更深以保证白字对比度）、`gradients.accentSoft`（浅渐变）。渐变写在 `backgroundImage` 上，不需要额外依赖。
 
 数据色：`moodScale`（情绪 1-5）、`medicationSwatches`（药品色板）。语义色，不要在页面里覆盖。
 
@@ -107,11 +107,12 @@ import { Screen, Surface, Text, Button, colors, spacing } from '@/design-system'
 | `Button` | 按钮 | 一个页面最多一个 `primary` |
 | `IconButton` | 图标按钮 | 必须写 `accessibilityLabel` |
 | `IconBadge` | 图标底 | 圆形或圆角方块；`soft` / `inset` / `inverse` / `accent` |
+| `MoodWave` | 品牌图形 | 情绪波纹 + 五个情绪色点；只做装饰，用在登录 / 引导 / 隐私页 |
 | `Chip` | 标签、筛选项 | 可点击或纯展示 |
 | `SegmentedControl` | 2-3 项切换 | 选中项为渐变胶囊，无底轨 |
 | `ListRow` | 设置 / 详情行 | 最后一行 `divider={false}` |
 | `SectionHeader` | 区块标题 | 可带右侧动作 |
-| `Screen` | 页面容器 | 负责安全区、边距、滚动 |
+| `Screen` | 页面容器 | 负责安全区、边距、滚动；内容不足一屏要居中时用 `center` |
 | `TopBar` | 悬浮顶部栏 | 左返回 / 中标题 / 右内容 |
 | `TabBar` | 悬浮底部导航 | 传给 expo-router `<Tabs tabBar={...}>` |
 | `TextField` | 输入框 | 错误信息用 `error` |

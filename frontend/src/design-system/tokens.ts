@@ -36,6 +36,8 @@ export const colors = {
 
   /** 强调色（唯一品牌色） */
   accent: '#9A88D2',
+  /** 主按钮等需要白字可读性的强调色 */
+  accentStrong: '#826EC4',
   /** 强调表面上的文字与图标 */
   accentDeep: '#5B4B92',
   /** 强调色的浅底 */
@@ -67,6 +69,8 @@ export const gradients = {
   accentSoft: 'linear-gradient(145deg, #E8E2F7 0%, #D8CEF0 100%)',
   /** 叠在强调渐变上的提亮层（左上） */
   accentHighlight: 'linear-gradient(155deg, rgba(255,255,255,0.34) 0%, rgba(255,255,255,0.08) 38%, rgba(255,255,255,0) 62%)',
+  /** 主按钮：更深的强调渐变，保证白字对比度 */
+  accentStrong: 'linear-gradient(145deg, #8F7CCB 0%, #7B67BE 100%)',
   /** 叠在强调渐变上的压暗层（右下） */
   accentShade: 'linear-gradient(335deg, rgba(92, 70, 160, 0.22) 0%, rgba(92, 70, 160, 0.06) 40%, rgba(92, 70, 160, 0) 66%)',
 } as const;

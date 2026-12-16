@@ -58,9 +58,9 @@ export default function LoginScreen() {
   };
 
   return (
-    <Screen scroll={false} contentStyle={{ flex: 1, justifyContent: 'center' }}>
+    <Screen center>
       <Surface rounded="xl" padding="xl" style={{ gap: 20 }}>
-        <BrandMark size="lg" />
+        <BrandMark size="lg" wave />
         <View style={styles.heading}>
           <Text variant="title" align="center">
             邮箱登录
@@ -122,15 +122,19 @@ export default function LoginScreen() {
 
         <Button label="登录" onPress={() => void submit()} disabled={!emailValid || !codeValid} />
 
-        <Text variant="caption" tone="inkTertiary" align="center">
-          登录即表示你已阅读并同意
-          <Text variant="caption" tone="accentDeep" onPress={() => router.push('/legal/privacy')}>
-            《隐私政策》
+        <View style={styles.agreement}>
+          <Text variant="caption" tone="inkTertiary" align="center">
+            登录即表示你已阅读并同意
           </Text>
-          <Text variant="caption" tone="accentDeep" onPress={() => router.push('/legal/terms')}>
-            《用户协议》
-          </Text>
-        </Text>
+          <View style={styles.agreementLinks}>
+            <Text variant="caption" tone="accentDeep" onPress={() => router.push('/legal/privacy')}>
+              《隐私政策》
+            </Text>
+            <Text variant="caption" tone="accentDeep" onPress={() => router.push('/legal/terms')}>
+              《用户协议》
+            </Text>
+          </View>
+        </View>
       </Surface>
     </Screen>
   );
@@ -138,6 +142,8 @@ export default function LoginScreen() {
 
 const styles = StyleSheet.create({
   heading: { gap: spacing.xs },
+  agreement: { gap: 2 },
+  agreementLinks: { flexDirection: 'row', justifyContent: 'center' },
   codeRow: { flexDirection: 'row', alignItems: 'flex-end', gap: spacing.sm },
   codeField: { flex: 1 },
   sendButton: { marginBottom: 4 },

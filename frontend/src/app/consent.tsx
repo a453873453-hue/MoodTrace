@@ -16,9 +16,9 @@ export default function ConsentScreen() {
   };
 
   return (
-    <Screen scroll={false} contentStyle={{ flex: 1, justifyContent: 'center' }}>
+    <Screen center>
       <Surface rounded="xl" padding="xl" style={{ gap: 16 }}>
-        <BrandMark size="lg" />
+        <BrandMark size="lg" wave />
         <Text variant="title" align="center">
           隐私政策与用户协议
         </Text>

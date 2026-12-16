@@ -165,7 +165,7 @@ const styles = StyleSheet.create({
   distList: { gap: spacing.sm },
   distRow: { flexDirection: 'row', alignItems: 'center', gap: spacing.sm },
   distLabel: { width: 64 },
-  distTrack: { flex: 1, height: 10, borderRadius: radius.pill, backgroundColor: colors.surfaceSunken, overflow: 'hidden' },
-  distFill: { height: 10, borderRadius: radius.pill },
+  distTrack: { flex: 1, height: 6, borderRadius: radius.pill, backgroundColor: colors.surfaceSunken, overflow: 'hidden' },
+  distFill: { height: 6, borderRadius: radius.pill },
   distCount: { width: 24, textAlign: 'right' },
 });

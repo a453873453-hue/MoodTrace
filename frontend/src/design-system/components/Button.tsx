@@ -1,6 +1,6 @@
 import React from 'react';
 import { ActivityIndicator, Pressable, StyleSheet, View, type StyleProp, type ViewStyle } from 'react-native';
-import { colors, radius, spacing } from '../tokens';
+import { colors, gradients, radius, spacing } from '../tokens';
 import { Icon, type IconName } from './Icon';
 import { Text } from './Text';
 
@@ -21,7 +21,7 @@ export interface ButtonProps {
 }
 
 const CONTAINER: Record<ButtonVariant, ViewStyle> = {
-  primary: { backgroundColor: colors.accent },
+  primary: { backgroundColor: colors.accentStrong, backgroundImage: gradients.accentStrong, boxShadow: '0px 10px 24px rgba(130, 110, 196, 0.32)' },
   secondary: { backgroundColor: colors.surfaceMuted },
   ghost: { backgroundColor: 'transparent' },
   danger: { backgroundColor: colors.dangerSoft },

@@ -47,7 +47,7 @@ export default function OnboardingScreen() {
 
       <View style={styles.bottom}>
         <Text variant="caption" tone="inkTertiary" align="center">
-          你的记录保存在云端数据库，仅你本人可访问。本应用不提供医学诊断或治疗建议。
+          记录仅你本人可见。本应用不提供医学诊断或治疗建议。
         </Text>
         <Button label="开始使用" onPress={() => void start()} />
       </View>

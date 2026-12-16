@@ -5,7 +5,7 @@ import { StatusBar } from 'expo-status-bar';
 import { AppProvider, useApp } from '@/data/AppContext';
 import { SessionProvider, useSession } from '@/data/session';
 import { BrandMark } from '@/components/BrandMark';
-import { colors, spacing } from '@/design-system';
+import { colors, spacing, ToastProvider } from '@/design-system';
 
 function Splash() {
   return (
@@ -76,7 +76,9 @@ export default function RootLayout() {
   return (
     <AppProvider>
       <SessionProvider>
-        <RootNavigator />
+        <ToastProvider>
+          <RootNavigator />
+        </ToastProvider>
       </SessionProvider>
     </AppProvider>
   );

@@ -204,7 +204,7 @@ export default function TodayScreen() {
       {/* 今日全部记录 */}
       {todayEntries.length > 0 ? (
         <>
-          <SectionHeader title="今日记录" hint={`同一天的多条记录按时间排列 · 最近一次 ${timeOf(latest?.createdAt ?? 0)}`} />
+          <SectionHeader title="今日记录" hint={`最近一次 ${timeOf(latest?.createdAt ?? 0)}`} />
           <Surface padding="none">
             {todayEntries.map((e, i) => (
               <EntryRow

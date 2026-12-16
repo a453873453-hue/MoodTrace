@@ -131,7 +131,7 @@ export default function ProfileScreen() {
         <ListRow title="记录总条数" value={String(entries.length)} />
         <ListRow title="记录天数" value={String(recordDays)} />
         <ListRow title="数据源" value={dataSource === 'remote' ? '后端数据库' : '本机存储'} />
-        <ListRow title="导出全部记录（JSON）" icon="download" chevron divider={false} onPress={() => void exportData()} />
+        <ListRow title="导出数据" icon="download" chevron divider={false} onPress={() => void exportData()} />
         {exportHint ? (
           <Text variant="caption" tone="inkSecondary" style={styles.hint}>
             {exportHint}
@@ -166,7 +166,7 @@ export default function ProfileScreen() {
       <Surface style={{ gap: spacing.xs }}>
         <Text variant="heading">隐私说明</Text>
         <Text variant="body" tone="inkSecondary">
-          你的全部记录保存在云端数据库，仅你本人可访问，不会分享给任何第三方。你可以随时导出或删除自己的全部数据。
+          记录仅你本人可见，不会分享给第三方。可随时导出或删除。
         </Text>
       </Surface>
 
@@ -174,8 +174,8 @@ export default function ProfileScreen() {
       <Surface padding="none">
         <CardHeader title="关于 MoodTrace" />
         <Text variant="body" tone="inkSecondary" style={styles.aboutText}>
-          MoodTrace 是一款个人状态记录工具，帮助你持续记录情绪、睡眠与精力，为复诊沟通提供参考。{'\n\n'}
-          本应用不提供医学诊断或治疗建议；如需帮助，请咨询专业医疗人员。{'\n\n'}版本 V1.0（前端预览版）
+          记录情绪、睡眠与精力，为复诊沟通提供参考。{'\n\n'}
+          不提供医学诊断或治疗建议。{'\n\n'}V1.0
         </Text>
         <ListRow title="设计系统预览" icon="palette" chevron divider={false} onPress={() => router.push('/styleguide')} />
       </Surface>

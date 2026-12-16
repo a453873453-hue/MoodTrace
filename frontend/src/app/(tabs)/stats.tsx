@@ -1,8 +1,9 @@
 import React, { useMemo, useState } from 'react';
-import { StyleSheet, View } from 'react-native';
+import { Pressable, StyleSheet, View } from 'react-native';
 import { useApp } from '@/data/AppContext';
 import {
-  colors, radius, Screen, SectionHeader, SegmentedControl, spacing, StatTile, Surface, Text, TopBar,
+  colors, LevelBars, MoodFace, MoonPhase, radius, Screen, SectionHeader, SegmentedControl, spacing, StatTile, Surface, Text, TopBar,
+  useToast,
 } from '@/design-system';
 import { ENERGY_LABELS, MOOD_COLORS, MOOD_LABELS, SLEEP_QUALITY_LABELS } from '@/theme';
 import { formatMinutes, todayString } from '@/utils/date';
@@ -13,17 +14,27 @@ const RANGES = [
   { value: '90', days: 90, label: '最近 90 天' },
 ] as const;
 
-function DistributionBar({ label, count, total, color }: { label: string; count: number; total: number; color: string }) {
+/** 一行分布：图标（点击有说明）+ 细条 + 数量 */
+function DistributionRow({
+  glyph, label, count, total, color, onPress,
+}: {
+  glyph: React.ReactNode;
+  label: string;
+  count: number;
+  total: number;
+  color: string;
+  onPress: () => void;
+}) {
   const pct = total > 0 ? count / total : 0;
   return (
     <View style={styles.distRow}>
-      <Text variant="caption" tone="inkSecondary" style={styles.distLabel}>
-        {label}
-      </Text>
+      <Pressable onPress={onPress} hitSlop={8} accessibilityRole="button" accessibilityLabel={label} style={styles.glyph}>
+        {glyph}
+      </Pressable>
       <View style={styles.distTrack}>
         <View style={[styles.distFill, { width: `${Math.max(pct * 100, count > 0 ? 4 : 0)}%`, backgroundColor: color }]} />
       </View>
-      <Text variant="caption" style={styles.distCount}>
+      <Text variant="caption" tone="inkSecondary" style={styles.distCount}>
         {count}
       </Text>
     </View>
@@ -32,6 +43,7 @@ function DistributionBar({ label, count, total, color }: { label: string; count:
 
 export default function StatsScreen() {
   const { entries } = useApp();
+  const toast = useToast();
   const [range, setRange] = useState<string>('30');
   const days = RANGES.find((r) => r.value === range)?.days ?? 30;
 
@@ -64,6 +76,9 @@ export default function StatsScreen() {
     return { recordDays, total: scoped.length, moodDist, avgMood, avgSleep, avgSleepQuality, energyDist, moodCount: moodEntries.length, energyCount: energyEntries.length };
   }, [entries, days]);
 
+  const sleepQualityLevel = stats.avgSleepQuality != null ? Math.round(stats.avgSleepQuality) : null;
+  const sleepQualityLabel = sleepQualityLevel != null ? SLEEP_QUALITY_LABELS[sleepQualityLevel] ?? '—' : '—';
+
   return (
     <Screen bottomInset={120}>
       <TopBar title="统计" />
@@ -72,39 +87,38 @@ export default function StatsScreen() {
       <SegmentedControl options={RANGES} value={range} onChange={setRange} />
 
       {/* 概览 */}
-      <Surface style={{ gap: spacing.md }}>
-        <SectionHeader title="概览" />
-        <View style={styles.overviewRow}>
-          <View style={styles.flex}>
-            <StatTile label="有记录天数" value={String(stats.recordDays)} />
-          </View>
-          <View style={styles.divider} />
-          <View style={styles.flex}>
-            <StatTile label="记录总条数" value={String(stats.total)} />
-          </View>
-          <View style={styles.divider} />
-          <View style={styles.flex}>
-            <StatTile label="平均情绪" value={stats.avgMood != null ? stats.avgMood.toFixed(1) : '—'} />
-          </View>
+      <Surface style={[styles.overviewRow, styles.overview]}>
+        <View style={styles.flex}>
+          <StatTile layout="stacked" icon="calendarDays" label="记录天数" value={String(stats.recordDays)} />
+        </View>
+        <View style={styles.divider} />
+        <View style={styles.flex}>
+          <StatTile layout="stacked" icon="list" label="记录条数" value={String(stats.total)} />
+        </View>
+        <View style={styles.divider} />
+        <View style={styles.flex}>
+          <StatTile layout="stacked" icon="heart" label="平均情绪" value={stats.avgMood != null ? stats.avgMood.toFixed(1) : '—'} />
         </View>
       </Surface>
 
-      {/* 情绪分布 */}
+      {/* 情绪分布：表情图标代替文字，点击图标有说明 */}
       <Surface style={{ gap: spacing.md }}>
-        <SectionHeader title="情绪分布" hint={`共 ${stats.moodCount} 条情绪记录`} />
+        <SectionHeader title="情绪分布" hint={`共 ${stats.moodCount} 条`} />
         {stats.moodCount === 0 ? (
           <Text variant="body" tone="inkSecondary">
-            该时间范围内暂无情绪记录。
+            暂无情绪记录
           </Text>
         ) : (
           <View style={styles.distList}>
             {[1, 2, 3, 4, 5].map((level) => (
-              <DistributionBar
+              <DistributionRow
                 key={level}
+                glyph={<MoodFace level={level} size={26} />}
                 label={MOOD_LABELS[level] ?? ''}
                 count={stats.moodDist[level - 1]}
                 total={stats.moodCount}
                 color={MOOD_COLORS[level] ?? colors.surfaceSunken}
+                onPress={() => toast.show(MOOD_LABELS[level] ?? '')}
               />
             ))}
           </View>
@@ -116,14 +130,16 @@ export default function StatsScreen() {
         <SectionHeader title="睡眠" />
         <View style={styles.overviewRow}>
           <View style={styles.flex}>
-            <StatTile label="平均睡眠时长" value={formatMinutes(stats.avgSleep) ?? '—'} icon="moon" />
+            <StatTile icon="moon" label="平均时长" valueVariant="heading" value={formatMinutes(stats.avgSleep) ?? '—'} />
           </View>
           <View style={styles.divider} />
           <View style={styles.flex}>
             <StatTile
-              label="平均睡眠质量"
-              value={stats.avgSleepQuality != null ? SLEEP_QUALITY_LABELS[Math.round(stats.avgSleepQuality)] ?? '—' : '—'}
-              icon="cloud"
+              label="平均质量"
+              valueVariant="heading"
+              value={sleepQualityLabel}
+              glyph={sleepQualityLevel != null ? <MoonPhase level={sleepQualityLevel} size={26} /> : undefined}
+              onGlyphPress={() => toast.show(sleepQualityLabel)}
             />
           </View>
         </View>
@@ -131,20 +147,22 @@ export default function StatsScreen() {
 
       {/* 精力分布 */}
       <Surface style={{ gap: spacing.md }}>
-        <SectionHeader title="精力分布" hint={`共 ${stats.energyCount} 条精力记录`} />
+        <SectionHeader title="精力分布" hint={`共 ${stats.energyCount} 条`} />
         {stats.energyCount === 0 ? (
           <Text variant="body" tone="inkSecondary">
-            该时间范围内暂无精力记录。
+            暂无精力记录
           </Text>
         ) : (
           <View style={styles.distList}>
             {[1, 2, 3, 4, 5].map((level) => (
-              <DistributionBar
+              <DistributionRow
                 key={level}
+                glyph={<LevelBars level={level} size={26} />}
                 label={ENERGY_LABELS[level] ?? ''}
                 count={stats.energyDist[level - 1]}
                 total={stats.energyCount}
                 color={colors.accent}
+                onPress={() => toast.show(ENERGY_LABELS[level] ?? '')}
               />
             ))}
           </View>
@@ -152,7 +170,7 @@ export default function StatsScreen() {
       </Surface>
 
       <Text variant="caption" tone="inkTertiary" align="center">
-        统计仅基于你实际填写的数据，未记录的日期不被视为正常状态，也不做自动补值。趋势图与复诊报告将在后续版本提供。
+        只统计你填过的数据，未记录的日期不做补值。
       </Text>
     </Screen>
   );
@@ -160,11 +178,12 @@ export default function StatsScreen() {
 
 const styles = StyleSheet.create({
   overviewRow: { flexDirection: 'row', alignItems: 'stretch' },
+  overview: { paddingVertical: spacing.lg },
   flex: { flex: 1 },
   divider: { width: StyleSheet.hairlineWidth, backgroundColor: colors.divider, marginHorizontal: spacing.sm },
   distList: { gap: spacing.sm },
   distRow: { flexDirection: 'row', alignItems: 'center', gap: spacing.sm },
-  distLabel: { width: 64 },
+  glyph: { width: 28, alignItems: 'center' },
   distTrack: { flex: 1, height: 6, borderRadius: radius.pill, backgroundColor: colors.surfaceSunken, overflow: 'hidden' },
   distFill: { height: 6, borderRadius: radius.pill },
   distCount: { width: 24, textAlign: 'right' },

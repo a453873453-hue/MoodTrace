@@ -71,7 +71,7 @@ export default function MedicationsScreen() {
           <View style={styles.banner}>
             <Icon name="bell" size={18} tone="accentDeep" />
             <Text variant="body" tone="accentDeep" style={styles.flex}>
-              希望得到按时提醒？点击这里跳转设置
+              开启通知，按时提醒
             </Text>
             <Icon name="chevronRight" size={18} tone="accentDeep" />
           </View>
@@ -84,7 +84,7 @@ export default function MedicationsScreen() {
           <View style={styles.switchText}>
             <Text variant="heading">打卡模式</Text>
             <Text variant="caption" tone="inkSecondary">
-              打开后，吃一次药打一次卡；关掉就是纯提醒，不记录
+              吃药时打卡；关闭则只提醒
             </Text>
             {checkinMode && progress.total > 0 ? (
               <Text variant="caption" tone="accentDeep">
@@ -105,7 +105,7 @@ export default function MedicationsScreen() {
       {/* 药品卡片 */}
       {medications.length === 0 ? (
         <Surface>
-          <EmptyState icon="pill" title="还没有药品" description="点下方按钮添加第一种药，设置名字、颜色和提醒时间。" />
+          <EmptyState icon="pill" title="还没有药品" description="添加第一种药，设置提醒时间" />
         </Surface>
       ) : (
         medications.map((med) => (
@@ -377,7 +377,7 @@ function MedEditor({
           ))}
         </View>
         <Text variant="caption" tone="inkTertiary">
-          点场景标签可快速标注到最近一条未标注的提醒
+          点标签，标到最近一条未标注的提醒
         </Text>
       </View>
 

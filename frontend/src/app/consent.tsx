@@ -23,7 +23,7 @@ export default function ConsentScreen() {
           隐私政策与用户协议
         </Text>
         <Text variant="body" tone="inkSecondary" align="center">
-          欢迎使用 MoodTrace。在开始使用前，请阅读并同意
+          欢迎使用 MoodTrace。请先阅读并同意
           <Text variant="body" tone="accentDeep" onPress={() => router.push('/legal/privacy')}>
             《隐私政策》
           </Text>
@@ -32,9 +32,6 @@ export default function ConsentScreen() {
             《用户协议》
           </Text>
           。
-        </Text>
-        <Text variant="caption" tone="inkTertiary" align="center">
-          当前协议为占位文本，正式版本上线前替换。
         </Text>
         {declined ? (
           <Text variant="caption" tone="danger" align="center">

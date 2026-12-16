@@ -66,7 +66,7 @@ export default function LoginScreen() {
             邮箱登录
           </Text>
           <Text variant="body" tone="inkSecondary" align="center">
-            登录即注册，首次登录将自动创建账号
+            登录即注册
           </Text>
         </View>
 
@@ -111,7 +111,7 @@ export default function LoginScreen() {
 
         {sent ? (
           <Text variant="caption" tone="inkSecondary">
-            验证码已发送。演示环境：任意 6 位数字均可通过。
+            验证码已发送，任意 6 位数字均可
           </Text>
         ) : null}
         {error ? (
@@ -124,7 +124,7 @@ export default function LoginScreen() {
 
         <View style={styles.agreement}>
           <Text variant="caption" tone="inkTertiary" align="center">
-            登录即表示你已阅读并同意
+            登录即代表同意
           </Text>
           <View style={styles.agreementLinks}>
             <Text variant="caption" tone="accentDeep" onPress={() => router.push('/legal/privacy')}>

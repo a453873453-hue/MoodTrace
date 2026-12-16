@@ -11,6 +11,8 @@ export interface ListRowProps {
   /** 右侧静态值（如"后端数据库"） */
   value?: string;
   icon?: IconName;
+  /** 自定义左侧内容（表情、月相等级等），优先于 icon */
+  leading?: React.ReactNode;
   /** 点击后显示右箭头 */
   chevron?: boolean;
   onPress?: () => void;
@@ -29,6 +31,7 @@ export function ListRow({
   subtitle,
   value,
   icon,
+  leading,
   chevron = false,
   onPress,
   danger = false,
@@ -38,7 +41,7 @@ export function ListRow({
 }: ListRowProps) {
   const body = (
     <>
-      {icon ? <IconBadge icon={icon} tone={danger ? 'accent' : 'inset'} shape="square" size={40} /> : null}
+      {leading ?? (icon ? <IconBadge icon={icon} tone={danger ? 'accent' : 'inset'} shape="square" size={40} /> : null)}
       <View style={styles.texts}>
         <Text variant="body" tone={danger ? 'danger' : 'ink'}>
           {title}

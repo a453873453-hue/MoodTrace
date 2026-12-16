@@ -3,7 +3,7 @@ import { Pressable, StyleSheet, View } from 'react-native';
 import { useRouter } from 'expo-router';
 import { entriesOfDate, latestEntryOfDate, useApp } from '@/data/AppContext';
 import { EntryRow } from '@/components/EntryRow';
-import { Button, Chip, colors, IconButton, radius, Screen, SectionHeader, spacing, Surface, Text, TopBar } from '@/design-system';
+import { Button, colors, IconButton, MoodFace, radius, Screen, SectionHeader, spacing, Surface, Text, TopBar, useToast } from '@/design-system';
 import { MOOD_COLORS, MOOD_LABELS } from '@/theme';
 import { buildMonthGrid, shiftMonth, todayString, type MonthInfo } from '@/utils/date';
 
@@ -12,6 +12,7 @@ const WEEK_HEADER = ['一', '二', '三', '四', '五', '六', '日'];
 export default function CalendarScreen() {
   const { entries } = useApp();
   const router = useRouter();
+  const toast = useToast();
   const today = todayString();
   const now = new Date();
   const [month, setMonth] = useState<MonthInfo>({ year: now.getFullYear(), month: now.getMonth() + 1 });
@@ -84,20 +85,28 @@ export default function CalendarScreen() {
           </View>
         ))}
 
-        {/* 图例 */}
+        {/* 图例：表情代替文字，点击有说明 */}
         <View style={styles.legend}>
           {[1, 2, 3, 4, 5].map((level) => (
-            <Chip key={level} label={MOOD_LABELS[level] ?? ''} dotColor={MOOD_COLORS[level] ?? colors.surfaceSunken} />
+            <Pressable
+              key={level}
+              onPress={() => toast.show(MOOD_LABELS[level] ?? '')}
+              hitSlop={6}
+              accessibilityRole="button"
+              accessibilityLabel={MOOD_LABELS[level] ?? ''}
+            >
+              <MoodFace level={level} size={28} />
+            </Pressable>
           ))}
         </View>
       </Surface>
 
       {/* 选中日期的记录 */}
-      <SectionHeader title={`${selected.slice(0, 4)}/${selected.slice(5, 7)}/${selected.slice(8)} 的记录`} />
+      <SectionHeader title={`${Number(selected.slice(5, 7))} 月 ${Number(selected.slice(8))} 日`} />
       <Surface padding="none">
         {selectedEntries.length === 0 ? (
           <Text variant="body" tone="inkSecondary" style={styles.emptyText}>
-            这一天还没有记录。
+            这天没有记录
           </Text>
         ) : (
           selectedEntries.map((e, i) => {
@@ -137,6 +146,6 @@ const styles = StyleSheet.create({
   selectedCell: { borderWidth: 2, borderColor: colors.ink },
   selectedDayText: { fontWeight: '700' },
   pressed: { opacity: 0.75 },
-  legend: { flexDirection: 'row', flexWrap: 'wrap', gap: spacing.xs, marginTop: spacing.xs },
+  legend: { flexDirection: 'row', justifyContent: 'center', gap: spacing.lg, marginTop: spacing.sm },
   emptyText: { padding: spacing.lg },
 });

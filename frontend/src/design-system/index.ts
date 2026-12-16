@@ -12,6 +12,10 @@ export { Button, type ButtonProps, type ButtonVariant, type ButtonSize } from '.
 export { IconButton, type IconButtonProps, type IconButtonTone } from './components/IconButton';
 export { IconBadge, type IconBadgeProps, type IconBadgeTone } from './components/IconBadge';
 export { MoodWave, type MoodWaveProps } from './components/MoodWave';
+export { MoodFace, type MoodFaceProps } from './components/MoodFace';
+export { LevelBars, type LevelBarsProps } from './components/LevelBars';
+export { MoonPhase, type MoonPhaseProps } from './components/MoonPhase';
+export { ToastProvider, useToast } from './components/Toast';
 export { Chip, type ChipProps } from './components/Chip';
 export { SegmentedControl, type SegmentedControlProps, type SegmentOption } from './components/SegmentedControl';
 export { ListRow, type ListRowProps } from './components/ListRow';

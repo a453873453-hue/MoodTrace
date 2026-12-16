@@ -37,8 +37,8 @@ const SHADOW: Record<SurfaceVariant, ViewStyle> = {
 function GlowOverlay({ rounded }: { rounded: RadiusToken }) {
   return (
     <>
-      <View pointerEvents="none" style={[StyleSheet.absoluteFill, { borderRadius: radius[rounded], backgroundImage: gradients.accentHighlight }]} />
-      <View pointerEvents="none" style={[StyleSheet.absoluteFill, { borderRadius: radius[rounded], backgroundImage: gradients.accentShade }]} />
+      <View style={[StyleSheet.absoluteFill, styles.overlay, { borderRadius: radius[rounded], backgroundImage: gradients.accentHighlight }]} />
+      <View style={[StyleSheet.absoluteFill, styles.overlay, { borderRadius: radius[rounded], backgroundImage: gradients.accentShade }]} />
     </>
   );
 }
@@ -84,4 +84,5 @@ export function Surface({
 
 const styles = StyleSheet.create({
   pressed: { opacity: 0.9, transform: [{ scale: 0.99 }] },
+  overlay: { pointerEvents: 'none' },
 });

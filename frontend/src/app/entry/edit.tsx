@@ -81,7 +81,7 @@ export default function EntryEditScreen() {
 
   const save = async () => {
     if (!hasContent) {
-      setError('请至少填写一项内容再保存。');
+      setError('先填一项再保存');
       return;
     }
     setSaving(true);
@@ -117,7 +117,7 @@ export default function EntryEditScreen() {
 
       {/* 日期（支持补录过去日期） */}
       <Surface style={{ gap: spacing.md }}>
-        <SectionHeader title="记录日期" hint="可以补录过去日期的数据" />
+        <SectionHeader title="记录日期" hint="可补录过去日期" />
         <View style={styles.dateRow}>
           <IconButton icon="minus" onPress={() => shiftDate(-1)} accessibilityLabel="前一天" />
           <Text variant="bodyStrong">{formatCNDate(date)}</Text>
@@ -127,7 +127,7 @@ export default function EntryEditScreen() {
 
       {/* 情绪 */}
       <Surface style={{ gap: spacing.md }}>
-        <SectionHeader title="今天的情绪" hint="选择最能代表今天整体感受的一项，可留空" />
+        <SectionHeader title="今天的情绪" hint="选一项，可留空" />
         <LevelSelector labels={MOOD_LABELS} value={mood} onChange={setMood} dotColors={MOOD_COLORS} />
         {mood != null ? (
           <Text variant="caption" tone="inkSecondary">
@@ -138,7 +138,7 @@ export default function EntryEditScreen() {
 
       {/* 睡眠 */}
       <Surface style={{ gap: spacing.md }}>
-        <SectionHeader title="睡眠" hint="时长会根据时间自动计算，也可以手动调整" />
+        <SectionHeader title="睡眠" hint="按起止时间自动计算，可手动调整" />
         <TimeField label="昨晚入睡时间" value={sleepStart} onChange={(v) => { setSleepStart(v); setDurationTouched(false); }} />
         <TimeField label="今日起床时间" value={sleepEnd} onChange={(v) => { setSleepEnd(v); setDurationTouched(false); }} />
 
@@ -179,7 +179,7 @@ export default function EntryEditScreen() {
 
       {/* 精力 */}
       <Surface style={{ gap: spacing.md }}>
-        <SectionHeader title="今天的精力" hint="精力旺盛不代表病理性状态，可留空" />
+        <SectionHeader title="今天的精力" hint="可留空" />
         <LevelSelector labels={ENERGY_LABELS} value={energy} onChange={setEnergy} />
       </Surface>
 
@@ -190,10 +190,10 @@ export default function EntryEditScreen() {
           multiline
           value={diaryText}
           onChangeText={setDiaryText}
-          placeholder="今天有什么事情值得记录？可以写下你的感受，也可以什么都不写。"
+          placeholder="写点什么，也可以什么都不写"
         />
         <SectionHeader title="补充备注" />
-        <TextField value={notes} onChangeText={setNotes} placeholder="选填，例如饮食、运动、特殊情况" />
+        <TextField value={notes} onChangeText={setNotes} placeholder="饮食、运动、特殊情况…" />
       </Surface>
 
       {error ? (
@@ -204,7 +204,7 @@ export default function EntryEditScreen() {
 
       <Button label={saving ? '保存中…' : '保存'} onPress={() => void save()} loading={saving} disabled={!hasContent} />
       <Text variant="caption" tone="inkTertiary" align="center">
-        情绪、睡眠、精力均可留空，至少填写一项即可保存。
+        至少填写一项即可保存
       </Text>
     </Screen>
   );

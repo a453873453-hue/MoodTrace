@@ -14,7 +14,20 @@ export function Text({ variant = 'body', tone = 'ink', align, style, ...rest }: 
   return (
     <RNText
       {...rest}
-      style={[textStyle(variant), { color: colors[tone], textAlign: align }, style]}
+      style={[
+        textStyle(variant),
+        // 去掉 Android 默认的上下字体内边距，保证行内与图标、按钮里的文字垂直居中对齐
+        styles.noFontPadding,
+        variant === 'metric' && styles.tabular,
+        { color: colors[tone], textAlign: align },
+        style,
+      ]}
     />
   );
 }
+
+const styles = {
+  noFontPadding: { includeFontPadding: false },
+  /** 数字等宽，表格与统计里上下对齐 */
+  tabular: { fontVariant: ['tabular-nums' as const] },
+};

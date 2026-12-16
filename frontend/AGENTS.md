@@ -34,6 +34,10 @@ Run lint and typecheck before declaring any task done.
 Use EAS to build, sign, and submit the app in the cloud (`eas build`, `eas submit`) and to ship over-the-air updates (`eas update`) — no local Xcode or Android Studio required. Run EAS CLI as `bunx eas-cli <command>` in Bun projects, or `npx eas-cli@latest <command>` otherwise; substitute that for bare `eas` in docs examples.
 Docs: https://docs.expo.dev/eas/index.md
 
+## Design system
+
+All UI must be built from `src/design-system` (`import { ... } from '@/design-system'`). Never hardcode colors, font sizes, radii or shadows in screens: use the tokens in `src/design-system/tokens.ts`. When a new reusable pattern is needed, add a component to the design system first and register it in `docs/DESIGN_SYSTEM.md`. The UI redesign lives on the `feat/ui-redesign` branch.
+
 ## Rules
 
 - If `ios/` and `android/` directories do not exist, they are generated (Continuous Native Generation). Never create or edit them by hand — configure native behavior in `app.json` and config plugins.

@@ -1,11 +1,12 @@
 import React, { useMemo, useState } from 'react';
-import { Pressable, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
-import { Stack, useLocalSearchParams, useRouter } from 'expo-router';
+import { StyleSheet, View } from 'react-native';
+import { useLocalSearchParams, useRouter } from 'expo-router';
 import { useApp } from '@/data/AppContext';
-import { Card, SectionTitle } from '@/components/Card';
-import { LevelSelector } from '@/components/LevelSelector';
 import { TimeField } from '@/components/TimeField';
-import { colors, ENERGY_LABELS, MOOD_COLORS, MOOD_DESCS, MOOD_LABELS, radius, SLEEP_QUALITY_LABELS } from '@/theme';
+import {
+  Button, Chip, IconButton, LevelSelector, Screen, SectionHeader, spacing, Surface, Text, TextField, TopBar,
+} from '@/design-system';
+import { ENERGY_LABELS, MOOD_COLORS, MOOD_DESCS, MOOD_LABELS, SLEEP_QUALITY_LABELS } from '@/theme';
 import { addDays, formatCNDate, formatMinutes, formatTimeHM, parseDate, todayString } from '@/utils/date';
 import type { EntryInput } from '@/data/types';
 
@@ -111,172 +112,108 @@ export default function EntryEditScreen() {
   const shiftDate = (delta: number) => setDate((d) => addDays(d, delta));
 
   return (
-    <ScrollView style={styles.screen} contentContainerStyle={styles.content} keyboardShouldPersistTaps="handled">
-      <Stack.Screen options={{ title: editing ? '修改记录' : '记录状态' }} />
+    <Screen>
+      <TopBar title={editing ? '修改记录' : '记录状态'} back={() => router.back()} />
 
       {/* 日期（支持补录过去日期） */}
-      <Card>
-        <SectionTitle title="记录日期" hint="可以补录过去日期的数据" />
+      <Surface style={{ gap: spacing.md }}>
+        <SectionHeader title="记录日期" hint="可以补录过去日期的数据" />
         <View style={styles.dateRow}>
-          <Pressable style={styles.dateButton} onPress={() => shiftDate(-1)} accessibilityRole="button" accessibilityLabel="前一天">
-            <Text style={styles.dateButtonText}>−</Text>
-          </Pressable>
-          <Text style={styles.dateText}>{formatCNDate(date)}</Text>
-          <Pressable
-            style={[styles.dateButton, date >= todayString() && styles.dateButtonDisabled]}
-            onPress={() => shiftDate(1)}
-            disabled={date >= todayString()}
-            accessibilityRole="button"
-            accessibilityLabel="后一天"
-          >
-            <Text style={styles.dateButtonText}>＋</Text>
-          </Pressable>
+          <IconButton icon="minus" onPress={() => shiftDate(-1)} accessibilityLabel="前一天" />
+          <Text variant="bodyStrong">{formatCNDate(date)}</Text>
+          <IconButton icon="plus" onPress={() => shiftDate(1)} disabled={date >= todayString()} accessibilityLabel="后一天" />
         </View>
-      </Card>
+      </Surface>
 
       {/* 情绪 */}
-      <Card>
-        <SectionTitle title="今天的情绪" hint="选择最能代表今天整体感受的一项，可留空" />
+      <Surface style={{ gap: spacing.md }}>
+        <SectionHeader title="今天的情绪" hint="选择最能代表今天整体感受的一项，可留空" />
         <LevelSelector labels={MOOD_LABELS} value={mood} onChange={setMood} dotColors={MOOD_COLORS} />
-        {mood != null && <Text style={styles.moodDesc}>{MOOD_DESCS[mood]}</Text>}
-      </Card>
+        {mood != null ? (
+          <Text variant="caption" tone="inkSecondary">
+            {MOOD_DESCS[mood]}
+          </Text>
+        ) : null}
+      </Surface>
 
       {/* 睡眠 */}
-      <Card>
-        <SectionTitle title="睡眠" hint="时长会根据时间自动计算，也可以手动调整" />
-        <View style={{ gap: 14 }}>
-          <TimeField label="昨晚入睡时间" value={sleepStart} onChange={(v) => { setSleepStart(v); setDurationTouched(false); }} />
-          <TimeField label="今日起床时间" value={sleepEnd} onChange={(v) => { setSleepEnd(v); setDurationTouched(false); }} />
-          <View style={styles.durationRow}>
-            <Text style={styles.durationLabel}>睡眠时长</Text>
-            <View style={styles.durationControls}>
-              <Pressable style={styles.dateButton} onPress={() => adjustDuration(-15)} accessibilityRole="button" accessibilityLabel="减少15分钟">
-                <Text style={styles.dateButtonText}>−</Text>
-              </Pressable>
-              <Text style={styles.durationValue}>{formatMinutes(sleepDuration) ?? '未填写'}</Text>
-              <Pressable style={styles.dateButton} onPress={() => adjustDuration(15)} accessibilityRole="button" accessibilityLabel="增加15分钟">
-                <Text style={styles.dateButtonText}>＋</Text>
-              </Pressable>
-            </View>
-          </View>
-          <View style={{ gap: 8 }}>
-            <Text style={styles.subLabel}>睡眠质量</Text>
-            <LevelSelector labels={SLEEP_QUALITY_LABELS} value={sleepQuality} onChange={setSleepQuality} />
-          </View>
-          <View style={styles.awakenRow}>
-            <Text style={styles.subLabel}>夜间是否醒来</Text>
-            <View style={{ flexDirection: 'row', gap: 8 }}>
-              {[true, false].map((v) => (
-                <Pressable
-                  key={String(v)}
-                  style={[styles.awakenChip, nightAwakening === v && styles.awakenChipSelected]}
-                  onPress={() => setNightAwakening(nightAwakening === v ? null : v)}
-                  accessibilityRole="button"
-                >
-                  <Text style={[styles.awakenText, nightAwakening === v && styles.awakenTextSelected]}>
-                    {v ? '是' : '否'}
-                  </Text>
-                </Pressable>
-              ))}
-            </View>
+      <Surface style={{ gap: spacing.md }}>
+        <SectionHeader title="睡眠" hint="时长会根据时间自动计算，也可以手动调整" />
+        <TimeField label="昨晚入睡时间" value={sleepStart} onChange={(v) => { setSleepStart(v); setDurationTouched(false); }} />
+        <TimeField label="今日起床时间" value={sleepEnd} onChange={(v) => { setSleepEnd(v); setDurationTouched(false); }} />
+
+        <View style={styles.field}>
+          <Text variant="caption" tone="inkSecondary">
+            睡眠时长
+          </Text>
+          <View style={styles.durationControls}>
+            <IconButton icon="minus" onPress={() => adjustDuration(-15)} accessibilityLabel="减少15分钟" />
+            <Text variant="bodyStrong">{formatMinutes(sleepDuration) ?? '未填写'}</Text>
+            <IconButton icon="plus" onPress={() => adjustDuration(15)} accessibilityLabel="增加15分钟" />
           </View>
         </View>
-      </Card>
+
+        <View style={styles.field}>
+          <Text variant="caption" tone="inkSecondary">
+            睡眠质量
+          </Text>
+          <LevelSelector labels={SLEEP_QUALITY_LABELS} value={sleepQuality} onChange={setSleepQuality} />
+        </View>
+
+        <View style={styles.awakenRow}>
+          <Text variant="caption" tone="inkSecondary">
+            夜间是否醒来
+          </Text>
+          <View style={styles.awakenChips}>
+            {[true, false].map((v) => (
+              <Chip
+                key={String(v)}
+                label={v ? '是' : '否'}
+                selected={nightAwakening === v}
+                onPress={() => setNightAwakening(nightAwakening === v ? null : v)}
+              />
+            ))}
+          </View>
+        </View>
+      </Surface>
 
       {/* 精力 */}
-      <Card>
-        <SectionTitle title="今天的精力" hint="精力旺盛不代表病理性状态，可留空" />
+      <Surface style={{ gap: spacing.md }}>
+        <SectionHeader title="今天的精力" hint="精力旺盛不代表病理性状态，可留空" />
         <LevelSelector labels={ENERGY_LABELS} value={energy} onChange={setEnergy} />
-      </Card>
+      </Surface>
 
       {/* 日记与备注 */}
-      <Card>
-        <SectionTitle title="日记" />
-        <TextInput
-          style={[styles.input, styles.textarea]}
+      <Surface style={{ gap: spacing.md }}>
+        <SectionHeader title="日记" />
+        <TextField
           multiline
           value={diaryText}
           onChangeText={setDiaryText}
           placeholder="今天有什么事情值得记录？可以写下你的感受，也可以什么都不写。"
-          placeholderTextColor={colors.subtext}
         />
-        <SectionTitle title="补充备注" />
-        <TextInput
-          style={styles.input}
-          value={notes}
-          onChangeText={setNotes}
-          placeholder="选填，例如饮食、运动、特殊情况"
-          placeholderTextColor={colors.subtext}
-        />
-      </Card>
+        <SectionHeader title="补充备注" />
+        <TextField value={notes} onChangeText={setNotes} placeholder="选填，例如饮食、运动、特殊情况" />
+      </Surface>
 
-      {error ? <Text style={styles.error}>{error}</Text> : null}
+      {error ? (
+        <Text variant="caption" tone="danger" align="center">
+          {error}
+        </Text>
+      ) : null}
 
-      <Pressable
-        style={[styles.saveButton, (saving || !hasContent) && styles.saveButtonDisabled]}
-        onPress={save}
-        disabled={saving}
-        accessibilityRole="button"
-      >
-        <Text style={styles.saveButtonText}>{saving ? '保存中…' : '保存'}</Text>
-      </Pressable>
-      <Text style={styles.saveHint}>情绪、睡眠、精力均可留空，至少填写一项即可保存。</Text>
-    </ScrollView>
+      <Button label={saving ? '保存中…' : '保存'} onPress={() => void save()} loading={saving} disabled={!hasContent} />
+      <Text variant="caption" tone="inkTertiary" align="center">
+        情绪、睡眠、精力均可留空，至少填写一项即可保存。
+      </Text>
+    </Screen>
   );
 }
 
 const styles = StyleSheet.create({
-  screen: { flex: 1, backgroundColor: colors.bg },
-  content: { padding: 16, gap: 16, paddingBottom: 48 },
   dateRow: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' },
-  dateButton: {
-    width: 36,
-    height: 36,
-    borderRadius: 18,
-    backgroundColor: colors.primarySoft,
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
-  dateButtonDisabled: { opacity: 0.35 },
-  dateButtonText: { fontSize: 18, color: colors.primary, fontWeight: '600' },
-  dateText: { fontSize: 15, fontWeight: '600', color: colors.text },
-  moodDesc: { marginTop: 10, fontSize: 12, color: colors.subtext },
-  subLabel: { fontSize: 14, color: colors.subtext },
-  durationRow: { gap: 8 },
-  durationLabel: { fontSize: 14, color: colors.subtext },
+  field: { gap: spacing.xs },
   durationControls: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' },
-  durationValue: { fontSize: 15, color: colors.text, fontWeight: '600' },
   awakenRow: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' },
-  awakenChip: {
-    paddingHorizontal: 20,
-    paddingVertical: 8,
-    borderRadius: radius.chip,
-    borderWidth: 1,
-    borderColor: colors.border,
-    backgroundColor: colors.card,
-  },
-  awakenChipSelected: { backgroundColor: colors.primarySoft, borderColor: colors.primary },
-  awakenText: { fontSize: 14, color: colors.subtext },
-  awakenTextSelected: { color: colors.primary, fontWeight: '600' },
-  input: {
-    borderWidth: 1,
-    borderColor: colors.border,
-    borderRadius: radius.small,
-    padding: 12,
-    fontSize: 15,
-    color: colors.text,
-    backgroundColor: colors.card,
-    marginBottom: 16,
-  },
-  textarea: { minHeight: 110, textAlignVertical: 'top' },
-  error: { color: colors.danger, fontSize: 13, textAlign: 'center' },
-  saveButton: {
-    backgroundColor: colors.primary,
-    borderRadius: radius.card,
-    paddingVertical: 16,
-    alignItems: 'center',
-  },
-  saveButtonDisabled: { opacity: 0.5 },
-  saveButtonText: { color: '#fff', fontSize: 16, fontWeight: '600' },
-  saveHint: { fontSize: 12, color: colors.subtext, textAlign: 'center' },
+  awakenChips: { flexDirection: 'row', gap: spacing.xs },
 });

@@ -1,32 +1,39 @@
 import React, { useMemo, useState } from 'react';
-import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { StyleSheet, View } from 'react-native';
 import { useApp } from '@/data/AppContext';
-import { Card, SectionTitle } from '@/components/Card';
-import { colors, ENERGY_LABELS, MOOD_COLORS, MOOD_LABELS, radius, SLEEP_QUALITY_LABELS } from '@/theme';
+import {
+  colors, radius, Screen, SectionHeader, SegmentedControl, spacing, StatTile, Surface, Text, TopBar,
+} from '@/design-system';
+import { ENERGY_LABELS, MOOD_COLORS, MOOD_LABELS, SLEEP_QUALITY_LABELS } from '@/theme';
 import { formatMinutes, todayString } from '@/utils/date';
 
 const RANGES = [
-  { days: 7, label: '最近 7 天' },
-  { days: 30, label: '最近 30 天' },
-  { days: 90, label: '最近 90 天' },
-];
+  { value: '7', days: 7, label: '最近 7 天' },
+  { value: '30', days: 30, label: '最近 30 天' },
+  { value: '90', days: 90, label: '最近 90 天' },
+] as const;
 
 function DistributionBar({ label, count, total, color }: { label: string; count: number; total: number; color: string }) {
   const pct = total > 0 ? count / total : 0;
   return (
     <View style={styles.distRow}>
-      <Text style={styles.distLabel}>{label}</Text>
+      <Text variant="caption" tone="inkSecondary" style={styles.distLabel}>
+        {label}
+      </Text>
       <View style={styles.distTrack}>
         <View style={[styles.distFill, { width: `${Math.max(pct * 100, count > 0 ? 4 : 0)}%`, backgroundColor: color }]} />
       </View>
-      <Text style={styles.distCount}>{count}</Text>
+      <Text variant="caption" style={styles.distCount}>
+        {count}
+      </Text>
     </View>
   );
 }
 
 export default function StatsScreen() {
   const { entries } = useApp();
-  const [days, setDays] = useState(30);
+  const [range, setRange] = useState<string>('30');
+  const days = RANGES.find((r) => r.value === range)?.days ?? 30;
 
   const stats = useMemo(() => {
     // 仅使用用户实际填写的数据，不对缺失数据补值（PRD §4.3.6）
@@ -58,130 +65,107 @@ export default function StatsScreen() {
   }, [entries, days]);
 
   return (
-    <ScrollView style={styles.screen} contentContainerStyle={styles.content}>
+    <Screen bottomInset={120}>
+      <TopBar title="统计" />
+
       {/* 时间范围 */}
-      <View style={styles.rangeRow}>
-        {RANGES.map((r) => (
-          <Pressable
-            key={r.days}
-            style={[styles.rangeChip, days === r.days && styles.rangeChipSelected]}
-            onPress={() => setDays(r.days)}
-            accessibilityRole="button"
-          >
-            <Text style={[styles.rangeText, days === r.days && styles.rangeTextSelected]}>{r.label}</Text>
-          </Pressable>
-        ))}
-      </View>
+      <SegmentedControl options={RANGES} value={range} onChange={setRange} />
 
       {/* 概览 */}
-      <Card>
-        <SectionTitle title="概览" />
+      <Surface style={{ gap: spacing.md }}>
+        <SectionHeader title="概览" />
         <View style={styles.overviewRow}>
-          <View style={styles.overviewItem}>
-            <Text style={styles.overviewValue}>{stats.recordDays}</Text>
-            <Text style={styles.overviewLabel}>有记录天数</Text>
+          <View style={styles.flex}>
+            <StatTile label="有记录天数" value={String(stats.recordDays)} />
           </View>
-          <View style={styles.overviewItem}>
-            <Text style={styles.overviewValue}>{stats.total}</Text>
-            <Text style={styles.overviewLabel}>记录总条数</Text>
+          <View style={styles.divider} />
+          <View style={styles.flex}>
+            <StatTile label="记录总条数" value={String(stats.total)} />
           </View>
-          <View style={styles.overviewItem}>
-            <Text style={styles.overviewValue}>{stats.avgMood != null ? stats.avgMood.toFixed(1) : '—'}</Text>
-            <Text style={styles.overviewLabel}>平均情绪</Text>
+          <View style={styles.divider} />
+          <View style={styles.flex}>
+            <StatTile label="平均情绪" value={stats.avgMood != null ? stats.avgMood.toFixed(1) : '—'} />
           </View>
         </View>
-      </Card>
+      </Surface>
 
       {/* 情绪分布 */}
-      <Card>
-        <SectionTitle title="情绪分布" hint={`共 ${stats.moodCount} 条情绪记录`} />
+      <Surface style={{ gap: spacing.md }}>
+        <SectionHeader title="情绪分布" hint={`共 ${stats.moodCount} 条情绪记录`} />
         {stats.moodCount === 0 ? (
-          <Text style={styles.emptyText}>该时间范围内暂无情绪记录。</Text>
+          <Text variant="body" tone="inkSecondary">
+            该时间范围内暂无情绪记录。
+          </Text>
         ) : (
-          <View style={{ gap: 10 }}>
+          <View style={styles.distList}>
             {[1, 2, 3, 4, 5].map((level) => (
               <DistributionBar
                 key={level}
                 label={MOOD_LABELS[level] ?? ''}
                 count={stats.moodDist[level - 1]}
                 total={stats.moodCount}
-                color={MOOD_COLORS[level] ?? colors.border}
+                color={MOOD_COLORS[level] ?? colors.surfaceSunken}
               />
             ))}
           </View>
         )}
-      </Card>
+      </Surface>
 
       {/* 睡眠 */}
-      <Card>
-        <SectionTitle title="睡眠" />
-        <View style={styles.sleepRow}>
-          <View style={styles.overviewItem}>
-            <Text style={styles.overviewValue}>{formatMinutes(stats.avgSleep) ?? '—'}</Text>
-            <Text style={styles.overviewLabel}>平均睡眠时长</Text>
+      <Surface style={{ gap: spacing.md }}>
+        <SectionHeader title="睡眠" />
+        <View style={styles.overviewRow}>
+          <View style={styles.flex}>
+            <StatTile label="平均睡眠时长" value={formatMinutes(stats.avgSleep) ?? '—'} icon="moon" />
           </View>
-          <View style={styles.overviewItem}>
-            <Text style={styles.overviewValue}>
-              {stats.avgSleepQuality != null ? SLEEP_QUALITY_LABELS[Math.round(stats.avgSleepQuality)] : '—'}
-            </Text>
-            <Text style={styles.overviewLabel}>平均睡眠质量</Text>
+          <View style={styles.divider} />
+          <View style={styles.flex}>
+            <StatTile
+              label="平均睡眠质量"
+              value={stats.avgSleepQuality != null ? SLEEP_QUALITY_LABELS[Math.round(stats.avgSleepQuality)] ?? '—' : '—'}
+              icon="cloud"
+            />
           </View>
         </View>
-      </Card>
+      </Surface>
 
       {/* 精力分布 */}
-      <Card>
-        <SectionTitle title="精力分布" hint={`共 ${stats.energyCount} 条精力记录`} />
+      <Surface style={{ gap: spacing.md }}>
+        <SectionHeader title="精力分布" hint={`共 ${stats.energyCount} 条精力记录`} />
         {stats.energyCount === 0 ? (
-          <Text style={styles.emptyText}>该时间范围内暂无精力记录。</Text>
+          <Text variant="body" tone="inkSecondary">
+            该时间范围内暂无精力记录。
+          </Text>
         ) : (
-          <View style={{ gap: 10 }}>
+          <View style={styles.distList}>
             {[1, 2, 3, 4, 5].map((level) => (
               <DistributionBar
                 key={level}
                 label={ENERGY_LABELS[level] ?? ''}
                 count={stats.energyDist[level - 1]}
                 total={stats.energyCount}
-                color={colors.primary}
+                color={colors.accent}
               />
             ))}
           </View>
         )}
-      </Card>
+      </Surface>
 
-      <Text style={styles.disclaimer}>
+      <Text variant="caption" tone="inkTertiary" align="center">
         统计仅基于你实际填写的数据，未记录的日期不被视为正常状态，也不做自动补值。趋势图与复诊报告将在后续版本提供。
       </Text>
-    </ScrollView>
+    </Screen>
   );
 }
 
 const styles = StyleSheet.create({
-  screen: { flex: 1, backgroundColor: colors.bg },
-  content: { padding: 16, gap: 16, paddingBottom: 40 },
-  rangeRow: { flexDirection: 'row', gap: 8 },
-  rangeChip: {
-    flex: 1,
-    paddingVertical: 10,
-    borderRadius: radius.chip,
-    borderWidth: 1,
-    borderColor: colors.border,
-    backgroundColor: colors.card,
-    alignItems: 'center',
-  },
-  rangeChipSelected: { backgroundColor: colors.primarySoft, borderColor: colors.primary },
-  rangeText: { fontSize: 13, color: colors.subtext },
-  rangeTextSelected: { color: colors.primary, fontWeight: '600' },
-  overviewRow: { flexDirection: 'row' },
-  sleepRow: { flexDirection: 'row' },
-  overviewItem: { flex: 1, alignItems: 'center', gap: 4 },
-  overviewValue: { fontSize: 20, fontWeight: '700', color: colors.text },
-  overviewLabel: { fontSize: 12, color: colors.subtext },
-  distRow: { flexDirection: 'row', alignItems: 'center', gap: 10 },
-  distLabel: { width: 64, fontSize: 12, color: colors.subtext },
-  distTrack: { flex: 1, height: 10, borderRadius: 5, backgroundColor: '#F3F2EF', overflow: 'hidden' },
-  distFill: { height: 10, borderRadius: 5 },
-  distCount: { width: 24, fontSize: 12, color: colors.text, textAlign: 'right' },
-  emptyText: { fontSize: 13, color: colors.subtext },
-  disclaimer: { fontSize: 11, color: colors.subtext, lineHeight: 17, textAlign: 'center' },
+  overviewRow: { flexDirection: 'row', alignItems: 'stretch' },
+  flex: { flex: 1 },
+  divider: { width: StyleSheet.hairlineWidth, backgroundColor: colors.divider, marginHorizontal: spacing.sm },
+  distList: { gap: spacing.sm },
+  distRow: { flexDirection: 'row', alignItems: 'center', gap: spacing.sm },
+  distLabel: { width: 64 },
+  distTrack: { flex: 1, height: 10, borderRadius: radius.pill, backgroundColor: colors.surfaceSunken, overflow: 'hidden' },
+  distFill: { height: 10, borderRadius: radius.pill },
+  distCount: { width: 24, textAlign: 'right' },
 });

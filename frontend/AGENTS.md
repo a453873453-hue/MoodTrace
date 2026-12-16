@@ -36,7 +36,7 @@ Docs: https://docs.expo.dev/eas/index.md
 
 ## Design system
 
-All UI must be built from `src/design-system` (`import { ... } from '@/design-system'`). Never hardcode colors, font sizes, radii or shadows in screens: use the tokens in `src/design-system/tokens.ts`. When a new reusable pattern is needed, add a component to the design system first and register it in `docs/DESIGN_SYSTEM.md`. The UI redesign lives on the `feat/ui-redesign` branch.
+All UI must be built from `src/design-system` (`import { ... } from '@/design-system'`). Icons come from the design system `Icon` component (Lucide, registered in `src/design-system/components/Icon.tsx`); never import icon packages directly in screens. Never hardcode colors, font sizes, radii or shadows in screens: use the tokens in `src/design-system/tokens.ts`. When a new reusable pattern is needed, add a component to the design system first and register it in `docs/DESIGN_SYSTEM.md`. The UI redesign lives on the `feat/ui-redesign` branch.
 
 ## Rules
 

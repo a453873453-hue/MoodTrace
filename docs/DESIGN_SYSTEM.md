@@ -13,7 +13,7 @@
 1. **暖白画布 + 白色卡片**：页面底色是暖白，内容都放在白色大圆角卡片里。
 2. **投影分层，不描边**：卡片之间靠极淡的投影区分，不使用边框线（输入框聚焦、危险态除外）。
 3. **一个强调色**：薰衣草紫是唯一的品牌强调色，只用于主按钮、选中态、强调卡片和图表高亮。
-4. **细线图标**：统一使用 Feather 线性图标，放在灰色圆角方块底上。
+4. **细线图标**：统一使用 Lucide 线性图标（线宽 1.75），放在灰色圆角方块底上。
 5. **留白优先**：页面左右边距 20，卡片间距 16，卡片内边距 20；信息少时不要塞满。
 6. **数据色语义稳定**：情绪 1-5 的颜色在日历、图表、标签里必须一致，只在令牌文件里定义。
 
@@ -26,6 +26,7 @@ frontend/src/design-system/
   tokens.ts            设计令牌：颜色、渐变、间距、圆角、字体、阴影、动效
   index.ts             统一入口
   components/          基础组件
+  （App 内预览页：/styleguide）
 docs/DESIGN_SYSTEM.md  本文件
 ```
 
@@ -99,7 +100,7 @@ import { Screen, Surface, Text, Button, colors, spacing } from '@/design-system'
 | 组件 | 用途 | 注意 |
 | --- | --- | --- |
 | `Text` | 所有文字 | 必须带 `variant`；颜色用 `tone` 令牌 |
-| `Icon` | 所有图标 | 只用 Feather 线性图标 |
+| `Icon` | 所有图标 | Lucide 线性图标；在 `Icon.tsx` 的 `ICONS` 里登记语义名 |
 | `Surface` | 卡片 / 分组容器 | 变体：`plain` `muted` `sunken` `accent` `accentSoft` |
 | `Button` | 按钮 | 一个页面最多一个 `primary` |
 | `IconButton` | 图标按钮 | 必须写 `accessibilityLabel` |
@@ -115,6 +116,10 @@ import { Screen, Surface, Text, Button, colors, spacing } from '@/design-system'
 | `EmptyState` | 空状态 | 图标 + 一句话 + 可选操作 |
 | `StatTile` | 指标块 | 标签 + 数值 + 说明 |
 | `BarChart` | 迷你柱状图 | 纯 View 实现 |
+| `StepChart` | 阶梯折线图 | 1-5 级数据走势；无数据的日期断开不补值 |
+| `LevelSelector` | 1-5 级评分 | 再次点击已选项可清空 |
+| `BottomSheet` | 底部弹层 | 编辑表单等次级任务 |
+| `Toggle` | 开关 | 统一强调色 |
 | `Avatar` | 头像 | 无图片时显示首字符 |
 
 ### 4.1 页面模板
@@ -162,3 +167,4 @@ export default function ExampleScreen() {
 - 令牌或组件的改动属于全局视觉变更：改完同步更新本文件，并在 PR 里说明影响到的页面。
 - 页面级的小改动（文案、布局顺序）不需要改设计系统。
 - 视觉参考稿由前端视觉负责人维护；风格有争议时以参考稿为准。
+- 在 App 内打开 `/styleguide`（或「我的 → 设计系统预览」）可查看全部令牌与组件的实时效果。

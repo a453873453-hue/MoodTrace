@@ -1,23 +1,12 @@
 import React from 'react';
 import { Pressable, StyleSheet, View } from 'react-native';
-import { useSafeAreaInsets } from 'react-native-safe-area-context';
+import type { Tabs } from 'expo-router';
 import { colors, layout, radius, shadows, spacing } from '../tokens';
 import { Icon, type IconName } from './Icon';
 import { Text } from './Text';
 
-/** expo-router <Tabs tabBar={...}> 的 props（只声明用到的字段） */
-export interface TabBarRoute {
-  key: string;
-  name: string;
-}
-export interface TabBarProps {
-  state: { index: number; routes: TabBarRoute[] };
-  navigation: {
-    emit: (event: { type: 'tabPress'; target: string; canPreventDefault: true }) => { defaultPrevented: boolean };
-    navigate: (name: string) => void;
-  };
-  descriptors: Record<string, { options: { title?: string; tabBarIcon?: IconName } }>;
-}
+/** expo-router <Tabs tabBar={...}> 传入的 props（从 Tabs 组件类型推导，随 SDK 自动同步） */
+export type RouterTabBarProps = NonNullable<React.ComponentProps<typeof Tabs>['tabBar']> extends (props: infer P) => unknown ? P : never;
 
 export interface TabBarItemConfig {
   /** 路由名 → 图标 */
@@ -26,19 +15,20 @@ export interface TabBarItemConfig {
   showLabels?: boolean;
 }
 
+export type TabBarProps = RouterTabBarProps & TabBarItemConfig;
+
 /** 悬浮底部导航：白色圆角条，选中项为灰色圆角方块底 */
-export function TabBar({ state, navigation, descriptors, icons, showLabels = false }: TabBarProps & TabBarItemConfig) {
-  const insets = useSafeAreaInsets();
+export function TabBar({ state, descriptors, emitter, navigateToTab, insets, icons, showLabels = false }: TabBarProps) {
   return (
     <View style={[styles.wrapper, { paddingBottom: Math.max(insets.bottom, spacing.sm) }]}>
       <View style={styles.bar} accessibilityRole="tablist">
         {state.routes.map((route, index) => {
           const focused = state.index === index;
           const options = descriptors[route.key]?.options ?? {};
-          const iconName = icons[route.name] ?? options.tabBarIcon ?? 'circle';
+          const iconName = icons[route.name] ?? 'circle';
           const onPress = () => {
-            const event = navigation.emit({ type: 'tabPress', target: route.key, canPreventDefault: true });
-            if (!focused && !event.defaultPrevented) navigation.navigate(route.name);
+            const event = emitter.emit({ type: 'tabPress', target: route.key, canPreventDefault: true });
+            if (!focused && !event.defaultPrevented) navigateToTab(route.key);
           };
           return (
             <Pressable
@@ -66,7 +56,14 @@ export function TabBar({ state, navigation, descriptors, icons, showLabels = fal
 }
 
 const styles = StyleSheet.create({
-  wrapper: { paddingHorizontal: layout.screenPadding, backgroundColor: 'transparent' },
+  wrapper: {
+    position: 'absolute',
+    left: 0,
+    right: 0,
+    bottom: 0,
+    paddingHorizontal: layout.screenPadding,
+    backgroundColor: 'transparent',
+  },
   bar: {
     flexDirection: 'row',
     alignItems: 'center',

@@ -20,7 +20,7 @@ const TONE_STYLE: Record<IconButtonTone, ViewStyle> = {
   muted: { backgroundColor: colors.surfaceMuted },
   raised: { backgroundColor: colors.surface, ...shadows.card },
   accent: { backgroundColor: colors.accentSoft },
-  inverse: { backgroundColor: 'rgba(255,255,255,0.22)' },
+  inverse: { backgroundColor: colors.inverseMuted },
 };
 const ICON_COLOR: Record<IconButtonTone, string> = {
   muted: colors.ink,

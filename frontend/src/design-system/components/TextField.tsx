@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useRef, useState } from 'react';
 import { Pressable, StyleSheet, TextInput, View, type TextInputProps } from 'react-native';
 import { colors, radius, spacing } from '../tokens';
 import { Icon, type IconName } from './Icon';
@@ -18,6 +18,7 @@ export interface TextFieldProps extends Omit<TextInputProps, 'style'> {
 /** 输入框：灰底下沉风格，无描边，聚焦时为强调色 */
 export function TextField({ label, error, helperText, rightIcon, onRightIconPress, multiline, ...rest }: TextFieldProps) {
   const [focused, setFocused] = useState(false);
+  const inputRef = useRef<React.ComponentRef<typeof TextInput>>(null);
   return (
     <View style={styles.container}>
       {label ? (
@@ -25,9 +26,14 @@ export function TextField({ label, error, helperText, rightIcon, onRightIconPres
           {label}
         </Text>
       ) : null}
-      <View style={[styles.field, focused && styles.fieldFocused, !!error && styles.fieldError, multiline && styles.fieldMultiline]}>
+      <Pressable
+        onPress={() => inputRef.current?.focus()}
+        accessibilityRole="none"
+        style={[styles.field, focused && styles.fieldFocused, !!error && styles.fieldError, multiline && styles.fieldMultiline]}
+      >
         <TextInput
           {...rest}
+          ref={inputRef}
           multiline={multiline}
           onFocus={(e) => {
             setFocused(true);
@@ -45,7 +51,7 @@ export function TextField({ label, error, helperText, rightIcon, onRightIconPres
             <Icon name={rightIcon} size={18} tone="inkSecondary" />
           </Pressable>
         ) : null}
-      </View>
+      </Pressable>
       {error ? (
         <Text variant="caption" tone="danger">
           {error}

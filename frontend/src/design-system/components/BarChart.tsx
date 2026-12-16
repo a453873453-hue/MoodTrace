@@ -1,6 +1,6 @@
 import React from 'react';
 import { StyleSheet, View } from 'react-native';
-import { colors, spacing } from '../tokens';
+import { colors, spacing, type ColorToken } from '../tokens';
 import { Text } from './Text';
 
 export interface BarChartProps {
@@ -12,10 +12,12 @@ export interface BarChartProps {
   highlightIndex?: number;
   /** 底部两端与中间的刻度文字 */
   labels?: { start?: string; middle?: string; end?: string };
+  /** 刻度文字颜色 */
+  labelTone?: ColorToken;
 }
 
 /** 迷你柱状图：纯 View 实现，用于概览卡片 */
-export function BarChart({ values, height = 48, color = colors.ink, highlightIndex, labels }: BarChartProps) {
+export function BarChart({ values, height = 48, color = colors.ink, highlightIndex, labels, labelTone = 'inkTertiary' }: BarChartProps) {
   const max = Math.max(1, ...values.map((v) => v ?? 0));
   return (
     <View style={styles.container}>
@@ -39,13 +41,13 @@ export function BarChart({ values, height = 48, color = colors.ink, highlightInd
       </View>
       {labels ? (
         <View style={styles.labels}>
-          <Text variant="caption" tone="inkTertiary">
+          <Text variant="caption" tone={labelTone}>
             {labels.start ?? ''}
           </Text>
-          <Text variant="caption" tone="inkTertiary">
+          <Text variant="caption" tone={labelTone}>
             {labels.middle ?? ''}
           </Text>
-          <Text variant="caption" tone="inkTertiary">
+          <Text variant="caption" tone={labelTone}>
             {labels.end ?? ''}
           </Text>
         </View>

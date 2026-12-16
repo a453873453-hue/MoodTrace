@@ -16,7 +16,7 @@ export interface TopBarProps {
 
 /** 悬浮顶部栏：灰底圆角容器 + 左侧白色按钮 + 居中标题 + 右侧内容 */
 export function TopBar({ title, back, leftIcon, right }: TopBarProps) {
-  const left = leftIcon ?? (back ? { icon: 'chevron-left' as const, onPress: back, accessibilityLabel: '返回' } : null);
+  const left = leftIcon ?? (back ? { icon: 'chevronLeft' as const, onPress: back, accessibilityLabel: '返回' } : null);
   return (
     <View style={styles.bar}>
       <View style={styles.side}>{left ? <IconButton {...left} tone="raised" /> : null}</View>

@@ -29,6 +29,10 @@ export const colors = {
   inkTertiary: '#A8A6AE',
   /** 深色/强调表面上的文字 */
   inkInverse: '#FFFFFF',
+  /** 深色/强调表面上的次要文字 */
+  inkInverseSoft: 'rgba(255,255,255,0.78)',
+  /** 深色/强调表面上的图标底 */
+  inverseMuted: 'rgba(255,255,255,0.22)',
 
   /** 强调色（唯一品牌色） */
   accent: '#9482CC',
@@ -76,6 +80,9 @@ export const moodScale: readonly (string | null)[] = [
 
 /** 药品色板（与情绪色同饱和度体系） */
 export const medicationSwatches = ['#5C6B8A', '#7FA8C9', '#A8D5BA', '#F2E2A0', '#E8A87C', '#C9A0C3'] as const;
+
+/** 图标线宽（Lucide strokeWidth） */
+export const iconStrokeWidth = 1.75;
 
 // ---------- 间距 ----------
 export const spacing = { xxs: 4, xs: 8, sm: 12, md: 16, lg: 20, xl: 24, xxl: 32, xxxl: 40 } as const;

@@ -58,7 +58,7 @@ export function ListRow({
         </Text>
       ) : null}
       {right}
-      {chevron ? <Icon name="chevron-right" size={18} tone="inkTertiary" /> : null}
+      {chevron ? <Icon name="chevronRight" size={18} tone="inkTertiary" /> : null}
     </>
   );
 

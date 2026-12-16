@@ -30,7 +30,7 @@ export function SectionHeader({ title, hint, actionLabel, onActionPress }: Secti
           <Text variant="caption" tone="inkSecondary">
             {actionLabel}
           </Text>
-          <Icon name="chevron-right" size={14} color={colors.inkTertiary} />
+          <Icon name="chevronRight" size={14} color={colors.inkTertiary} />
         </Pressable>
       ) : null}
     </View>

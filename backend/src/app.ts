@@ -38,8 +38,16 @@ const LOCAL_ID = 'local-user';
 const COLUMNS = `id, date, created_at, updated_at, mood, energy, sleep_start, sleep_end,
   sleep_duration, sleep_quality, night_awakening, diary_text, notes`;
 
+/** 运行环境变量（Node 来自 process.env，Workers 来自 c.env 注入） */
+export type AppEnv = Record<string, string | undefined>;
+
+const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+const CODE_TTL_MS = 5 * 60 * 1000;
+const RESEND_INTERVAL_MS = 60 * 1000;
+const MAX_ATTEMPTS = 5;
+
 /** 创建 Hono 应用：同一套路由跑在 Node（本地开发）和 Cloudflare Workers（线上） */
-export function createApp(db: Db) {
+export function createApp(db: Db, env: AppEnv = process.env) {
   const app = new Hono();
 
   app.use('/api/*', cors());
@@ -264,6 +272,90 @@ export function createApp(db: Db) {
       values,
     );
     return c.json(rows.map(rowToDoseLog));
+  });
+
+  // ---------- auth（邮箱验证码，Resend 发信） ----------
+
+  // 发送验证码（同邮箱 60 秒重发限制，5 分钟有效）
+  app.post('/api/auth/send-code', async (c) => {
+    const body = (await c.req.json()) as Record<string, unknown>;
+    const email = typeof body.email === 'string' ? body.email.trim().toLowerCase() : '';
+    if (!EMAIL_RE.test(email)) return c.json({ error: '邮箱格式不正确' }, 400);
+
+    const apiKey = env.RESEND_API_KEY;
+    if (!apiKey) return c.json({ error: '发信服务未配置' }, 500);
+
+    const now = Date.now();
+    const { rows: recent } = await db.query(
+      'SELECT created_at FROM verification_codes WHERE email = $1 ORDER BY created_at DESC LIMIT 1',
+      [email],
+    );
+    if (recent.length > 0 && now - Number(recent[0].created_at) < RESEND_INTERVAL_MS) {
+      const wait = Math.ceil((RESEND_INTERVAL_MS - (now - Number(recent[0].created_at))) / 1000);
+      return c.json({ error: `发送太频繁，请 ${wait} 秒后重试` }, 429);
+    }
+
+    const code = String(Math.floor(100000 + Math.random() * 900000));
+    await db.query(
+      `INSERT INTO verification_codes (id, email, code, expires_at, created_at)
+       VALUES ($1, $2, $3, $4, $5)`,
+      [newId(), email, code, now + CODE_TTL_MS, now],
+    );
+
+    const from = env.RESEND_FROM || 'MoodTrace <onboarding@resend.dev>';
+    const resp = await fetch('https://api.resend.com/emails', {
+      method: 'POST',
+      headers: {
+        Authorization: `Bearer ${apiKey}`,
+        'Content-Type': 'application/json',
+      },
+      body: JSON.stringify({
+        from,
+        to: [email],
+        subject: 'MoodTrace 登录验证码',
+        html: `<div style="font-family:sans-serif;padding:24px">
+  <h2 style="color:#5B4B92;margin:0 0 16px">MoodTrace 登录验证码</h2>
+  <p style="color:#555">你的验证码是：</p>
+  <p style="font-size:32px;font-weight:bold;letter-spacing:8px;color:#17171B">${code}</p>
+  <p style="color:#999;font-size:13px">5 分钟内有效，请勿泄露给他人。</p>
+</div>`,
+      }),
+    });
+    if (!resp.ok) {
+      const detail = await resp.text();
+      console.error('[auth] Resend 发送失败:', resp.status, detail);
+      return c.json({ error: '验证码发送失败，请稍后重试' }, 502);
+    }
+    return c.json({ ok: true }, 201);
+  });
+
+  // 校验验证码（错 5 次作废，验证成功即消费）
+  app.post('/api/auth/verify-code', async (c) => {
+    const body = (await c.req.json()) as Record<string, unknown>;
+    const email = typeof body.email === 'string' ? body.email.trim().toLowerCase() : '';
+    const code = typeof body.code === 'string' ? body.code.trim() : '';
+    if (!EMAIL_RE.test(email)) return c.json({ error: '邮箱格式不正确' }, 400);
+    if (!/^\d{6}$/.test(code)) return c.json({ error: '验证码是 6 位数字' }, 400);
+
+    const now = Date.now();
+    const { rows } = await db.query(
+      `SELECT id, code, expires_at, attempts FROM verification_codes
+       WHERE email = $1 AND consumed = FALSE ORDER BY created_at DESC LIMIT 1`,
+      [email],
+    );
+    if (rows.length === 0) return c.json({ error: '请先获取验证码' }, 400);
+    const row = rows[0];
+    if (now > Number(row.expires_at)) return c.json({ error: '验证码已过期，请重新获取' }, 400);
+    if (Number(row.attempts) >= MAX_ATTEMPTS) return c.json({ error: '错误次数过多，请重新获取验证码' }, 400);
+
+    if (row.code !== code) {
+      await db.query('UPDATE verification_codes SET attempts = attempts + 1 WHERE id = $1', [row.id]);
+      const left = MAX_ATTEMPTS - Number(row.attempts) - 1;
+      return c.json({ error: left > 0 ? `验证码错误，还可试 ${left} 次` : '验证码错误次数过多，请重新获取' }, 400);
+    }
+
+    await db.query('UPDATE verification_codes SET consumed = TRUE WHERE id = $1', [row.id]);
+    return c.json({ ok: true, email });
   });
 
   // 统一错误处理：校验错误 400，其余 500

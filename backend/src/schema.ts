@@ -49,6 +49,17 @@ const STATEMENTS = [
     UNIQUE (reminder_id, scheduled_date)        -- 一天一次，重复打卡幂等
   )`,
   `CREATE INDEX IF NOT EXISTS idx_dose_logs_date ON dose_logs (scheduled_date)`,
+  // ---------- 邮箱验证码 ----------
+  `CREATE TABLE IF NOT EXISTS verification_codes (
+    id          TEXT PRIMARY KEY,
+    email       TEXT NOT NULL,
+    code        TEXT NOT NULL,
+    expires_at  BIGINT NOT NULL,
+    attempts    INTEGER NOT NULL DEFAULT 0,
+    consumed    BOOLEAN NOT NULL DEFAULT FALSE,
+    created_at  BIGINT NOT NULL
+  )`,
+  `CREATE INDEX IF NOT EXISTS idx_verification_codes_email ON verification_codes (email, created_at)`,
 ];
 
 /** 启动时建表（幂等）。托管库已存在，无需 CREATE DATABASE。 */

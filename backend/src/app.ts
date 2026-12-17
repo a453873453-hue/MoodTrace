@@ -42,9 +42,49 @@ const COLUMNS = `id, date, created_at, updated_at, mood, energy, sleep_start, sl
 export type AppEnv = Record<string, string | undefined>;
 
 const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
-const CODE_TTL_MS = 5 * 60 * 1000;
-const RESEND_INTERVAL_MS = 60 * 1000;
-const MAX_ATTEMPTS = 5;
+// ---------- 密码哈希（PBKDF2-SHA256，Web Crypto 原生，Workers 可用） ----------
+const PBKDF2_ITERATIONS = 60000;
+
+function toB64(buf: ArrayBuffer | Uint8Array): string {
+  return btoa(String.fromCharCode(...new Uint8Array(buf as ArrayBuffer)));
+}
+
+function fromB64(b64: string): Uint8Array {
+  return Uint8Array.from(atob(b64), (ch) => ch.charCodeAt(0));
+}
+
+async function hashPassword(password: string): Promise<string> {
+  const salt = crypto.getRandomValues(new Uint8Array(16));
+  const key = await crypto.subtle.importKey('raw', new TextEncoder().encode(password), 'PBKDF2', false, [
+    'deriveBits',
+  ]);
+  const bits = await crypto.subtle.deriveBits(
+    { name: 'PBKDF2', salt: salt as BufferSource, iterations: PBKDF2_ITERATIONS, hash: 'SHA-256' },
+    key,
+    256,
+  );
+  return `pbkdf2$${PBKDF2_ITERATIONS}$${toB64(salt)}$${toB64(bits)}`;
+}
+
+async function verifyPassword(password: string, stored: string): Promise<boolean> {
+  const [algo, iterStr, saltB64, hashB64] = stored.split('$');
+  const iterations = Number(iterStr);
+  if (algo !== 'pbkdf2' || !iterations || !saltB64 || !hashB64) return false;
+  const key = await crypto.subtle.importKey('raw', new TextEncoder().encode(password), 'PBKDF2', false, [
+    'deriveBits',
+  ]);
+  const bits = await crypto.subtle.deriveBits(
+    { name: 'PBKDF2', salt: fromB64(saltB64) as BufferSource, iterations, hash: 'SHA-256' },
+    key,
+    256,
+  );
+  const expected = fromB64(hashB64);
+  const actual = new Uint8Array(bits);
+  if (expected.length !== actual.length) return false;
+  let diff = 0;
+  for (let i = 0; i < expected.length; i += 1) diff |= expected[i] ^ actual[i];
+  return diff === 0;
+}
 
 /** 创建 Hono 应用：同一套路由跑在 Node（本地开发）和 Cloudflare Workers（线上） */
 export function createApp(db: Db, env: AppEnv = process.env) {
@@ -274,87 +314,39 @@ export function createApp(db: Db, env: AppEnv = process.env) {
     return c.json(rows.map(rowToDoseLog));
   });
 
-  // ---------- auth（邮箱验证码，Resend 发信） ----------
+  // ---------- auth（邮箱 + 密码：注册/登录） ----------
 
-  // 发送验证码（同邮箱 60 秒重发限制，5 分钟有效）
-  app.post('/api/auth/send-code', async (c) => {
+  // 注册（邮箱唯一，密码 PBKDF2 加盐哈希存储，绝不存明文）
+  app.post('/api/auth/register', async (c) => {
     const body = (await c.req.json()) as Record<string, unknown>;
     const email = typeof body.email === 'string' ? body.email.trim().toLowerCase() : '';
+    const password = typeof body.password === 'string' ? body.password : '';
     if (!EMAIL_RE.test(email)) return c.json({ error: '邮箱格式不正确' }, 400);
+    if (password.length < 8) return c.json({ error: '密码至少 8 位' }, 400);
+    if (password.length > 72) return c.json({ error: '密码过长' }, 400);
 
-    const apiKey = env.RESEND_API_KEY;
-    if (!apiKey) return c.json({ error: '发信服务未配置' }, 500);
+    const { rows: exists } = await db.query('SELECT id FROM users WHERE email = $1', [email]);
+    if (exists.length > 0) return c.json({ error: '该邮箱已注册，请直接登录' }, 409);
 
-    const now = Date.now();
-    const { rows: recent } = await db.query(
-      'SELECT created_at FROM verification_codes WHERE email = $1 ORDER BY created_at DESC LIMIT 1',
-      [email],
-    );
-    if (recent.length > 0 && now - Number(recent[0].created_at) < RESEND_INTERVAL_MS) {
-      const wait = Math.ceil((RESEND_INTERVAL_MS - (now - Number(recent[0].created_at))) / 1000);
-      return c.json({ error: `发送太频繁，请 ${wait} 秒后重试` }, 429);
-    }
-
-    const code = String(Math.floor(100000 + Math.random() * 900000));
+    const passwordHash = await hashPassword(password);
     await db.query(
-      `INSERT INTO verification_codes (id, email, code, expires_at, created_at)
-       VALUES ($1, $2, $3, $4, $5)`,
-      [newId(), email, code, now + CODE_TTL_MS, now],
+      'INSERT INTO users (id, email, password_hash, created_at) VALUES ($1, $2, $3, $4)',
+      [newId(), email, passwordHash, Date.now()],
     );
-
-    const from = env.RESEND_FROM || 'MoodTrace <onboarding@resend.dev>';
-    const resp = await fetch('https://api.resend.com/emails', {
-      method: 'POST',
-      headers: {
-        Authorization: `Bearer ${apiKey}`,
-        'Content-Type': 'application/json',
-      },
-      body: JSON.stringify({
-        from,
-        to: [email],
-        subject: 'MoodTrace 登录验证码',
-        html: `<div style="font-family:sans-serif;padding:24px">
-  <h2 style="color:#5B4B92;margin:0 0 16px">MoodTrace 登录验证码</h2>
-  <p style="color:#555">你的验证码是：</p>
-  <p style="font-size:32px;font-weight:bold;letter-spacing:8px;color:#17171B">${code}</p>
-  <p style="color:#999;font-size:13px">5 分钟内有效，请勿泄露给他人。</p>
-</div>`,
-      }),
-    });
-    if (!resp.ok) {
-      const detail = await resp.text();
-      console.error('[auth] Resend 发送失败:', resp.status, detail);
-      return c.json({ error: '验证码发送失败，请稍后重试' }, 502);
-    }
-    return c.json({ ok: true }, 201);
+    return c.json({ ok: true, email }, 201);
   });
 
-  // 校验验证码（错 5 次作废，验证成功即消费）
-  app.post('/api/auth/verify-code', async (c) => {
+  // 登录（失败提示统一，防用户枚举）
+  app.post('/api/auth/login', async (c) => {
     const body = (await c.req.json()) as Record<string, unknown>;
     const email = typeof body.email === 'string' ? body.email.trim().toLowerCase() : '';
-    const code = typeof body.code === 'string' ? body.code.trim() : '';
-    if (!EMAIL_RE.test(email)) return c.json({ error: '邮箱格式不正确' }, 400);
-    if (!/^\d{6}$/.test(code)) return c.json({ error: '验证码是 6 位数字' }, 400);
+    const password = typeof body.password === 'string' ? body.password : '';
+    if (!EMAIL_RE.test(email) || !password) return c.json({ error: '邮箱或密码错误' }, 400);
 
-    const now = Date.now();
-    const { rows } = await db.query(
-      `SELECT id, code, expires_at, attempts FROM verification_codes
-       WHERE email = $1 AND consumed = FALSE ORDER BY created_at DESC LIMIT 1`,
-      [email],
-    );
-    if (rows.length === 0) return c.json({ error: '请先获取验证码' }, 400);
-    const row = rows[0];
-    if (now > Number(row.expires_at)) return c.json({ error: '验证码已过期，请重新获取' }, 400);
-    if (Number(row.attempts) >= MAX_ATTEMPTS) return c.json({ error: '错误次数过多，请重新获取验证码' }, 400);
-
-    if (row.code !== code) {
-      await db.query('UPDATE verification_codes SET attempts = attempts + 1 WHERE id = $1', [row.id]);
-      const left = MAX_ATTEMPTS - Number(row.attempts) - 1;
-      return c.json({ error: left > 0 ? `验证码错误，还可试 ${left} 次` : '验证码错误次数过多，请重新获取' }, 400);
-    }
-
-    await db.query('UPDATE verification_codes SET consumed = TRUE WHERE id = $1', [row.id]);
+    const { rows } = await db.query('SELECT password_hash FROM users WHERE email = $1', [email]);
+    const stored = rows.length > 0 ? String(rows[0].password_hash) : '';
+    const ok = stored ? await verifyPassword(password, stored) : false;
+    if (!ok) return c.json({ error: '邮箱或密码错误' }, 401);
     return c.json({ ok: true, email });
   });
 

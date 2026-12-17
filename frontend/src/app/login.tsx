@@ -1,4 +1,4 @@
-import React, { useEffect, useState } from 'react';
+import React, { useState } from 'react';
 import { StyleSheet, View } from 'react-native';
 import { useRouter } from 'expo-router';
 import { useApp } from '@/data/AppContext';
@@ -8,97 +8,60 @@ import { BrandMark } from '@/components/BrandMark';
 import { Button, Screen, Surface, spacing, Text, TextField } from '@/design-system';
 
 const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
-const CODE_RE = /^\d{6}$/;
-const RESEND_SECONDS = 60;
-
-/** 从后端限流文案里解析等待秒数，如"发送太频繁，请 42 秒后重试" → 42 */
-function parseRetrySeconds(message: string): number {
-  const match = /(\d+)\s*秒/.exec(message);
-  return match ? Number(match[1]) : 0;
-}
+const MIN_PASSWORD = 8;
 
 /**
- * 邮箱登录（登录即注册）。
- * 验证码由后端经 Resend 真实发送，校验通过后才建立会话。
+ * 邮箱账号：注册（邮箱 + 两遍密码）/ 登录（邮箱 + 密码）。
+ * 注册成功后自动建立会话进入 App。
  */
 export default function LoginScreen() {
   const { profile } = useApp();
   const { signIn } = useSession();
   const router = useRouter();
+  const [mode, setMode] = useState<'login' | 'register'>('login');
   const [email, setEmail] = useState('');
-  const [code, setCode] = useState('');
+  const [password, setPassword] = useState('');
+  const [confirm, setConfirm] = useState('');
   const [error, setError] = useState('');
-  const [sent, setSent] = useState(false);
-  const [countdown, setCountdown] = useState(0);
-  const [sending, setSending] = useState(false);
-  const [verifying, setVerifying] = useState(false);
-
-  useEffect(() => {
-    if (countdown <= 0) return;
-    const timer = setInterval(() => setCountdown((c) => c - 1), 1000);
-    return () => clearInterval(timer);
-  }, [countdown]);
+  const [busy, setBusy] = useState(false);
 
   const emailValid = EMAIL_RE.test(email.trim());
-  const codeValid = CODE_RE.test(code);
+  const passwordOk = password.length >= MIN_PASSWORD;
+  const confirmOk = confirm === password && confirm.length > 0;
+  const canSubmit = mode === 'login' ? emailValid && password.length > 0 : emailValid && passwordOk && confirmOk;
 
-  const sendCode = async () => {
-    if (!emailValid || sending) {
-      if (!emailValid) setError('请输入有效的邮箱地址');
-      return;
-    }
+  const switchMode = (next: 'login' | 'register') => {
+    setMode(next);
     setError('');
-    setSending(true);
-    try {
-      const resp = await fetch(`${API_BASE}/api/auth/send-code`, {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ email: email.trim() }),
-      });
-      const body = (await resp.json().catch(() => ({}))) as { error?: string };
-      if (!resp.ok) {
-        const wait = body.error ? parseRetrySeconds(body.error) : 0;
-        if (resp.status === 429 && wait > 0) setCountdown(wait);
-        setError(body.error ?? '验证码发送失败，请稍后重试');
-        return;
-      }
-      setSent(true);
-      setCountdown(RESEND_SECONDS);
-    } catch {
-      setError('网络异常，请检查网络后重试');
-    } finally {
-      setSending(false);
-    }
+    setConfirm('');
+  };
+
+  const post = async (path: string, payload: Record<string, string>) => {
+    const resp = await fetch(`${API_BASE}${path}`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify(payload),
+    });
+    const body = (await resp.json().catch(() => ({}))) as { error?: string };
+    if (!resp.ok) throw new Error(body.error ?? '请求失败，请稍后重试');
   };
 
   const submit = async () => {
-    if (!emailValid) {
-      setError('请输入有效的邮箱地址');
-      return;
-    }
-    if (!codeValid) {
-      setError('请输入 6 位数字验证码');
-      return;
-    }
+    if (!canSubmit || busy) return;
     setError('');
-    setVerifying(true);
+    setBusy(true);
     try {
-      const resp = await fetch(`${API_BASE}/api/auth/verify-code`, {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ email: email.trim(), code }),
-      });
-      if (!resp.ok) {
-        const body = (await resp.json().catch(() => ({}))) as { error?: string };
-        setError(body.error ?? '验证失败，请重试');
-        return;
+      if (mode === 'register') {
+        await post('/api/auth/register', { email: email.trim(), password });
+      } else {
+        await post('/api/auth/login', { email: email.trim(), password });
       }
       await signIn(email.trim());
       router.replace(profile.onboarded ? '/' : '/onboarding');
-    } catch {
-      setError('网络异常，请检查网络后重试');
+    } catch (e) {
+      setError(e instanceof Error ? e.message : '网络异常，请检查网络后重试');
     } finally {
-      setVerifying(false);
+      setBusy(false);
     }
   };
 
@@ -108,11 +71,30 @@ export default function LoginScreen() {
         <BrandMark size="lg" wave />
         <View style={styles.heading}>
           <Text variant="title" align="center">
-            邮箱登录
+            {mode === 'login' ? '邮箱登录' : '注册账号'}
           </Text>
           <Text variant="body" tone="inkSecondary" align="center">
-            登录即注册
+            {mode === 'login' ? '欢迎回来' : '创建你的 MoodTrace 账号'}
           </Text>
+        </View>
+
+        <View style={styles.tabs}>
+          <Button
+            label="登录"
+            variant={mode === 'login' ? 'primary' : 'ghost'}
+            size="md"
+            fullWidth={false}
+            onPress={() => switchMode('login')}
+            style={styles.tabButton}
+          />
+          <Button
+            label="注册"
+            variant={mode === 'register' ? 'primary' : 'ghost'}
+            size="md"
+            fullWidth={false}
+            onPress={() => switchMode('register')}
+            style={styles.tabButton}
+          />
         </View>
 
         <TextField
@@ -129,42 +111,35 @@ export default function LoginScreen() {
           textContentType="emailAddress"
         />
 
-        <View style={styles.codeRow}>
-          <View style={styles.codeField}>
-            <TextField
-              label="验证码"
-              value={code}
-              onChangeText={(v) => {
-                setCode(v.replace(/\D/g, '').slice(0, 6));
-                setError('');
-              }}
-              placeholder="6 位数字"
-              keyboardType="number-pad"
-              maxLength={6}
-            />
-          </View>
-          <Button
-            label={
-              sending
-                ? '发送中…'
-                : countdown > 0
-                  ? `${countdown}s 后重发`
-                  : sent
-                    ? '重新发送'
-                    : '获取验证码'
-            }
-            variant="secondary"
-            size="md"
-            fullWidth={false}
-            disabled={countdown > 0 || sending}
-            onPress={() => void sendCode()}
-            style={styles.sendButton}
-          />
-        </View>
+        <TextField
+          label="密码"
+          value={password}
+          onChangeText={(v) => {
+            setPassword(v);
+            setError('');
+          }}
+          placeholder={mode === 'register' ? `至少 ${MIN_PASSWORD} 位` : '输入密码'}
+          secureTextEntry
+          textContentType={mode === 'register' ? 'newPassword' : 'password'}
+        />
 
-        {sent ? (
-          <Text variant="caption" tone="inkSecondary">
-            验证码已发送，请查收邮件（5 分钟内有效）
+        {mode === 'register' ? (
+          <TextField
+            label="确认密码"
+            value={confirm}
+            onChangeText={(v) => {
+              setConfirm(v);
+              setError('');
+            }}
+            placeholder="再输一遍密码"
+            secureTextEntry
+            textContentType="newPassword"
+          />
+        ) : null}
+
+        {mode === 'register' && confirm.length > 0 && !confirmOk ? (
+          <Text variant="caption" tone="danger">
+            两次输入的密码不一致
           </Text>
         ) : null}
         {error ? (
@@ -174,14 +149,14 @@ export default function LoginScreen() {
         ) : null}
 
         <Button
-          label={verifying ? '验证中…' : '登录'}
+          label={busy ? '请稍候…' : mode === 'login' ? '登录' : '注册并登录'}
           onPress={() => void submit()}
-          disabled={!emailValid || !codeValid || verifying}
+          disabled={!canSubmit || busy}
         />
 
         <View style={styles.agreement}>
           <Text variant="caption" tone="inkTertiary" align="center">
-            登录即代表同意
+            {mode === 'register' ? '注册即代表同意' : '登录即代表同意'}
           </Text>
           <View style={styles.agreementLinks}>
             <Text variant="caption" tone="accentDeep" onPress={() => router.push('/legal/privacy')}>
@@ -199,9 +174,8 @@ export default function LoginScreen() {
 
 const styles = StyleSheet.create({
   heading: { gap: spacing.xs },
+  tabs: { flexDirection: 'row', gap: spacing.sm },
+  tabButton: { flex: 1 },
   agreement: { gap: 2 },
   agreementLinks: { flexDirection: 'row', justifyContent: 'center' },
-  codeRow: { flexDirection: 'row', alignItems: 'flex-end', gap: spacing.sm },
-  codeField: { flex: 1 },
-  sendButton: { marginBottom: 4 },
 });

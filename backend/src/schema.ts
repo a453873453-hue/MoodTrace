@@ -50,6 +50,13 @@ const STATEMENTS = [
   )`,
   `CREATE INDEX IF NOT EXISTS idx_dose_logs_date ON dose_logs (scheduled_date)`,
   // ---------- 邮箱验证码 ----------
+  // ---------- 邮箱账号（密码哈希存储） ----------
+  `CREATE TABLE IF NOT EXISTS users (
+    id            TEXT PRIMARY KEY,
+    email         TEXT UNIQUE NOT NULL,
+    password_hash TEXT NOT NULL,
+    created_at    BIGINT NOT NULL
+  )`,
   `CREATE TABLE IF NOT EXISTS verification_codes (
     id          TEXT PRIMARY KEY,
     email       TEXT NOT NULL,

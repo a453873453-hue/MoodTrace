@@ -3,7 +3,7 @@ import { createApp } from './app.js';
 import type { Db } from './db.js';
 import { initDb } from './schema.js';
 
-type Env = { DATABASE_URL: string; RESEND_API_KEY?: string; RESEND_FROM?: string };
+type Env = { DATABASE_URL: string };
 
 /**
  * Cloudflare Workers 入口：每个请求一个短连接（Neon serverless 通过 WebSocket），

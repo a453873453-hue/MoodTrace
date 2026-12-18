@@ -50,11 +50,22 @@ const STATEMENTS = [
   )`,
   `CREATE INDEX IF NOT EXISTS idx_dose_logs_date ON dose_logs (scheduled_date)`,
   // ---------- 邮箱验证码 ----------
+  // ---------- 埋点事件 ----------
+  `CREATE TABLE IF NOT EXISTS events (
+    id          TEXT PRIMARY KEY,
+    user_email  TEXT NOT NULL,
+    event_type  TEXT NOT NULL,
+    payload     TEXT NOT NULL DEFAULT '{}',
+    created_at  BIGINT NOT NULL
+  )`,
+  `CREATE INDEX IF NOT EXISTS idx_events_created ON events (created_at DESC)`,
+  `CREATE INDEX IF NOT EXISTS idx_events_user ON events (user_email, created_at DESC)`,
   // ---------- 邮箱账号（密码哈希存储） ----------
   `CREATE TABLE IF NOT EXISTS users (
     id            TEXT PRIMARY KEY,
     email         TEXT UNIQUE NOT NULL,
     password_hash TEXT NOT NULL,
+    role          TEXT NOT NULL DEFAULT 'user',
     created_at    BIGINT NOT NULL
   )`,
   `CREATE TABLE IF NOT EXISTS verification_codes (
@@ -69,9 +80,19 @@ const STATEMENTS = [
   `CREATE INDEX IF NOT EXISTS idx_verification_codes_email ON verification_codes (email, created_at)`,
 ];
 
+/** 老库轻量迁移：users 表缺 role 列时补上（PostgreSQL 无 ADD COLUMN IF NOT EXISTS） */
+async function migrate(db: Db): Promise<void> {
+  try {
+    await db.query(`ALTER TABLE users ADD COLUMN role TEXT NOT NULL DEFAULT 'user'`);
+  } catch {
+    // 列已存在，忽略
+  }
+}
+
 /** 启动时建表（幂等）。托管库已存在，无需 CREATE DATABASE。 */
 export async function initDb(db: Db): Promise<void> {
   for (const sql of STATEMENTS) {
     await db.query(sql);
   }
+  await migrate(db);
 }

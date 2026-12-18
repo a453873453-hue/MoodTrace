@@ -1,6 +1,8 @@
 import React, { useEffect, useMemo, useState } from 'react';
 import { Linking, Pressable, StyleSheet, View } from 'react-native';
 import { useApp } from '@/data/AppContext';
+import { useSession } from '@/data/session';
+import { trackEvent } from '@/data/analytics';
 import type { Medication, MedicationInput, ReminderInput } from '@/data/types';
 import { TimeField } from '@/components/TimeField';
 import {
@@ -23,6 +25,16 @@ function nowHM(): string {
 
 export default function MedicationsScreen() {
   const { medications, doseLogs, checkinMode, setCheckinMode, takeDose } = useApp();
+  const { email } = useSession();
+
+  const handleTake = async (reminderId: string, timeOfDay: string) => {
+    try {
+      await takeDose(reminderId, today, timeOfDay);
+      trackEvent(email, 'dose_checked', { date: today });
+    } catch {
+      // 打卡失败由业务层处理，埋点静默
+    }
+  };
   const [notifGranted, setNotifGranted] = useState<boolean | null>(null);
   const [editorVisible, setEditorVisible] = useState(false);
   const [editing, setEditing] = useState<Medication | null>(null);
@@ -116,7 +128,7 @@ export default function MedicationsScreen() {
             nowHM={hm}
             checkinMode={checkinMode}
             doseLogs={doseLogs}
-            onTake={(reminderId, timeOfDay) => void takeDose(reminderId, today, timeOfDay)}
+            onTake={(reminderId, timeOfDay) => void handleTake(reminderId, timeOfDay)}
             onEdit={() => openEdit(med)}
           />
         ))
@@ -229,6 +241,7 @@ function MedEditor({
   onClose: () => void;
 }) {
   const { createMedication, updateMedication, deleteMedication } = useApp();
+  const { email } = useSession();
   // 父组件用 key 强制重挂载，这里用初始值即可拿到干净的编辑态
   const [input, setInput] = useState<MedicationInput>(() => toInput(editing));
   const [confirmingDelete, setConfirmingDelete] = useState(false);
@@ -252,7 +265,10 @@ function MedEditor({
     }
     try {
       if (editing) await updateMedication(editing.id, input);
-      else await createMedication(input);
+      else {
+        await createMedication(input);
+        trackEvent(email, 'medication_added', { name: input.name.trim() });
+      }
       onClose();
     } catch (e) {
       setError(e instanceof Error ? e.message : '保存失败，请重试');

@@ -86,6 +86,63 @@ async function verifyPassword(password: string, stored: string): Promise<boolean
   return diff === 0;
 }
 
+// ---------- 埋点 ----------
+const EVENT_TYPES = new Set([
+  'app_open',
+  'register',
+  'login',
+  'entry_saved',
+  'dose_checked',
+  'medication_added',
+]);
+
+async function trackEvent(db: Db, email: string, eventType: string, payload: unknown = {}): Promise<void> {
+  await db.query(
+    'INSERT INTO events (id, user_email, event_type, payload, created_at) VALUES ($1, $2, $3, $4, $5)',
+    [newId(), email, eventType, JSON.stringify(payload ?? {}), Date.now()],
+  );
+}
+
+// ---------- admin token（HMAC-SHA256 签名，无状态） ----------
+const TOKEN_TTL_MS = 7 * 24 * 60 * 60 * 1000;
+
+async function signToken(secret: string, email: string, expiry: number): Promise<string> {
+  const key = await crypto.subtle.importKey(
+    'raw',
+    new TextEncoder().encode(secret),
+    { name: 'HMAC', hash: 'SHA-256' },
+    false,
+    ['sign'],
+  );
+  const data = `${email}.${expiry}`;
+  const sig = await crypto.subtle.sign('HMAC', key, new TextEncoder().encode(data));
+  // email 部分 base64 编码（邮箱本身含 "."，不能明文放进 token）
+  return `${toB64(new TextEncoder().encode(email))}.${expiry}.${toB64(sig)}`;
+}
+
+async function verifyToken(secret: string, token: string): Promise<string | null> {
+  const parts = token.split('.');
+  if (parts.length !== 3) return null;
+  const [emailB64, expiryStr, sigB64] = parts;
+  let email: string;
+  try {
+    email = new TextDecoder().decode(fromB64(emailB64));
+  } catch {
+    return null;
+  }
+  const expiry = Number(expiryStr);
+  if (!email || !expiry || Date.now() > expiry) return null;
+  const expected = await signToken(secret, email, expiry);
+  const a = fromB64(expected.split('.')[2]);
+  const b = fromB64(sigB64);
+  if (a.length !== b.length) return null;
+  let diff = 0;
+  for (let i = 0; i < a.length; i += 1) diff |= a[i] ^ b[i];
+  return diff === 0 ? email : null;
+}
+
+import { ADMIN_HTML } from './admin-html.js';
+
 /** 创建 Hono 应用：同一套路由跑在 Node（本地开发）和 Cloudflare Workers（线上） */
 export function createApp(db: Db, env: AppEnv = process.env) {
   const app = new Hono();
@@ -333,6 +390,7 @@ export function createApp(db: Db, env: AppEnv = process.env) {
       'INSERT INTO users (id, email, password_hash, created_at) VALUES ($1, $2, $3, $4)',
       [newId(), email, passwordHash, Date.now()],
     );
+    await trackEvent(db, email, 'register');
     return c.json({ ok: true, email }, 201);
   });
 
@@ -347,7 +405,169 @@ export function createApp(db: Db, env: AppEnv = process.env) {
     const stored = rows.length > 0 ? String(rows[0].password_hash) : '';
     const ok = stored ? await verifyPassword(password, stored) : false;
     if (!ok) return c.json({ error: '邮箱或密码错误' }, 401);
+    await trackEvent(db, email, 'login');
     return c.json({ ok: true, email });
+  });
+
+  // ---------- 埋点上报（App 关键动作，fire-and-forget） ----------
+
+  app.post('/api/events', async (c) => {
+    const body = (await c.req.json().catch(() => ({}))) as Record<string, unknown>;
+    const email = typeof body.email === 'string' ? body.email.trim().toLowerCase() : '';
+    const eventType = typeof body.event_type === 'string' ? body.event_type.trim() : '';
+    if (!EMAIL_RE.test(email)) return c.json({ error: '参数错误' }, 400);
+    if (!EVENT_TYPES.has(eventType)) return c.json({ error: '未知事件类型' }, 400);
+    const payload = typeof body.payload === 'object' && body.payload !== null ? body.payload : {};
+    await trackEvent(db, email, eventType, payload);
+    return c.json({ ok: true }, 201);
+  });
+
+  // ---------- admin（运营平台 API，token 鉴权） ----------
+
+  const adminSecret = env.ADMIN_HMAC_SECRET;
+  const adminEmails = new Set(
+    (env.ADMIN_EMAILS ?? '')
+      .split(',')
+      .map((s) => s.trim().toLowerCase())
+      .filter(Boolean),
+  );
+
+  async function requireAdmin(c: { req: { header(name: string): string | undefined } }) {
+    if (!adminSecret || adminEmails.size === 0) return null;
+    const auth = c.req.header('Authorization') ?? '';
+    const token = auth.startsWith('Bearer ') ? auth.slice(7) : '';
+    if (!token) return null;
+    return verifyToken(adminSecret, token);
+  }
+
+  // 管理员登录：邮箱须在 ADMIN_EMAILS 白名单，密码验证走 users 表
+  app.post('/api/admin/login', async (c) => {
+    if (!adminSecret) return c.json({ error: '管理后台未配置' }, 500);
+    const body = (await c.req.json()) as Record<string, unknown>;
+    const email = typeof body.email === 'string' ? body.email.trim().toLowerCase() : '';
+    const password = typeof body.password === 'string' ? body.password : '';
+    if (!adminEmails.has(email) || !password) return c.json({ error: '邮箱或密码错误' }, 401);
+    const { rows } = await db.query('SELECT password_hash FROM users WHERE email = $1', [email]);
+    const stored = rows.length > 0 ? String(rows[0].password_hash) : '';
+    const ok = stored ? await verifyPassword(password, stored) : false;
+    if (!ok) return c.json({ error: '邮箱或密码错误' }, 401);
+    const expiry = Date.now() + TOKEN_TTL_MS;
+    const token = await signToken(adminSecret, email, expiry);
+    await trackEvent(db, email, 'login', { admin: true });
+    return c.json({ ok: true, token, expires_at: expiry });
+  });
+
+  // 总览统计
+  app.get('/api/admin/stats', async (c) => {
+    if (!(await requireAdmin(c))) return c.json({ error: '未授权' }, 401);
+    const dayStart = new Date();
+    dayStart.setHours(0, 0, 0, 0);
+    const today = dayStart.getTime();
+    const [users, entries, doses, events, todayUsers, todayEvents] = await Promise.all([
+      db.query('SELECT COUNT(*) AS n FROM users'),
+      db.query('SELECT COUNT(*) AS n FROM entries'),
+      db.query('SELECT COUNT(*) AS n FROM dose_logs'),
+      db.query('SELECT COUNT(*) AS n FROM events'),
+      db.query('SELECT COUNT(*) AS n FROM users WHERE created_at >= $1', [today]),
+      db.query('SELECT COUNT(DISTINCT user_email) AS n FROM events WHERE created_at >= $1', [today]),
+    ]);
+    return c.json({
+      total_users: Number(users.rows[0].n),
+      total_entries: Number(entries.rows[0].n),
+      total_dose_logs: Number(doses.rows[0].n),
+      total_events: Number(events.rows[0].n),
+      new_users_today: Number(todayUsers.rows[0].n),
+      active_users_today: Number(todayEvents.rows[0].n),
+    });
+  });
+
+  // 用户列表（含每人活跃统计）
+  app.get('/api/admin/users', async (c) => {
+    if (!(await requireAdmin(c))) return c.json({ error: '未授权' }, 401);
+    const limit = Math.min(Number(c.req.query('limit') ?? 50) || 50, 200);
+    const offset = Math.max(Number(c.req.query('offset') ?? 0) || 0, 0);
+    const { rows } = await db.query(
+      `SELECT u.email, u.created_at,
+              (SELECT COUNT(*) FROM events ev WHERE ev.user_email = u.email AND ev.event_type = 'app_open') AS app_opens,
+              (SELECT MAX(created_at) FROM events ev WHERE ev.user_email = u.email) AS last_active_at,
+              (SELECT COUNT(*) FROM events ev WHERE ev.user_email = u.email) AS event_count
+       FROM users u ORDER BY u.created_at DESC LIMIT $1 OFFSET $2`,
+      [limit, offset],
+    );
+    return c.json(rows.map((r) => ({
+      email: r.email,
+      created_at: Number(r.created_at),
+      last_active_at: r.last_active_at ? Number(r.last_active_at) : null,
+      app_opens: Number(r.app_opens),
+      event_count: Number(r.event_count),
+    })));
+  });
+
+  // 事件流水
+  app.get('/api/admin/events', async (c) => {
+    if (!(await requireAdmin(c))) return c.json({ error: '未授权' }, 401);
+    const limit = Math.min(Number(c.req.query('limit') ?? 100) || 100, 500);
+    const type = (c.req.query('type') ?? '').trim();
+    const email = (c.req.query('email') ?? '').trim().toLowerCase();
+    const conds: string[] = [];
+    const values: string[] = [];
+    if (type) { values.push(type); conds.push(`event_type = $${values.length}`); }
+    if (email) { values.push(email); conds.push(`user_email = $${values.length}`); }
+    const where = conds.length > 0 ? `WHERE ${conds.join(' AND ')}` : '';
+    values.push(String(limit));
+    const { rows } = await db.query(
+      `SELECT user_email, event_type, payload, created_at FROM events ${where} ORDER BY created_at DESC LIMIT $${values.length}`,
+      values,
+    );
+    return c.json(rows.map((r) => ({
+      user_email: r.user_email,
+      event_type: r.event_type,
+      payload: JSON.parse(String(r.payload)),
+      created_at: Number(r.created_at),
+    })));
+  });
+
+  // 近 N 天趋势（按天聚合注册/活跃/事件数）
+  app.get('/api/admin/series', async (c) => {
+    if (!(await requireAdmin(c))) return c.json({ error: '未授权' }, 401);
+    const days = Math.min(Math.max(Number(c.req.query('days') ?? 14) || 14, 7), 90);
+    const since = Date.now() - days * 24 * 60 * 60 * 1000;
+    const dayMs = 24 * 60 * 60 * 1000;
+    const registrations = await db.query(
+      'SELECT created_at FROM users WHERE created_at >= $1', [since]);
+    const activities = await db.query(
+      'SELECT created_at, user_email FROM events WHERE created_at >= $1', [since]);
+    const buckets = new Map<string, { date: string; registrations: number; active_users: number; events: number }>();
+    for (let i = days - 1; i >= 0; i -= 1) {
+      const d = new Date(Date.now() - i * dayMs);
+      const key = `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+      buckets.set(key, { date: key, registrations: 0, active_users: 0, events: 0 });
+    }
+    for (const r of registrations.rows) {
+      const d = new Date(Number(r.created_at));
+      const key = `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+      if (buckets.has(key)) buckets.get(key)!.registrations += 1;
+    }
+    const activeByDay = new Map<string, Set<string>>();
+    for (const r of activities.rows) {
+      const d = new Date(Number(r.created_at));
+      const key = `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+      const bucket = buckets.get(key);
+      if (!bucket) continue;
+      bucket.events += 1;
+      if (!activeByDay.has(key)) activeByDay.set(key, new Set());
+      activeByDay.get(key)!.add(String(r.user_email));
+    }
+    for (const [key, set] of activeByDay) {
+      if (buckets.has(key)) buckets.get(key)!.active_users = set.size;
+    }
+    return c.json([...buckets.values()]);
+  });
+
+  // ---------- admin 页面（单页 HTML，直连本 Worker 的 API） ----------
+
+  app.get('/admin', (c) => {
+    return c.html(ADMIN_HTML);
   });
 
   // 统一错误处理：校验错误 400，其余 500

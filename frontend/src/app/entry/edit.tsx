@@ -2,6 +2,8 @@ import React, { useMemo, useState } from 'react';
 import { StyleSheet, View } from 'react-native';
 import { useLocalSearchParams, useRouter } from 'expo-router';
 import { useApp } from '@/data/AppContext';
+import { useSession } from '@/data/session';
+import { trackEvent } from '@/data/analytics';
 import { TimeField } from '@/components/TimeField';
 import {
   Button, Chip, IconButton, LevelSelector, Screen, SectionHeader, spacing, Surface, Text, TextField, TopBar,
@@ -36,6 +38,7 @@ function calcDuration(startHM: string, endHM: string): number {
 export default function EntryEditScreen() {
   const params = useLocalSearchParams<{ id?: string; date?: string }>();
   const { entries, createEntry, updateEntry } = useApp();
+  const { email } = useSession();
   const router = useRouter();
 
   const editing = useMemo(
@@ -103,6 +106,7 @@ export default function EntryEditScreen() {
       } else {
         await createEntry(input);
       }
+      trackEvent(email, 'entry_saved', { date });
       router.back();
     } finally {
       setSaving(false);

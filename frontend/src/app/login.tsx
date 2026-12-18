@@ -4,6 +4,7 @@ import { useRouter } from 'expo-router';
 import { useApp } from '@/data/AppContext';
 import { useSession } from '@/data/session';
 import { API_BASE } from '@/data/remoteStore';
+import { trackAppOpen } from '@/data/analytics';
 import { BrandMark } from '@/components/BrandMark';
 import { Button, Screen, Surface, spacing, Text, TextField } from '@/design-system';
 
@@ -57,6 +58,7 @@ export default function LoginScreen() {
         await post('/api/auth/login', { email: email.trim(), password });
       }
       await signIn(email.trim());
+      trackAppOpen(email.trim());
       router.replace(profile.onboarded ? '/' : '/onboarding');
     } catch (e) {
       setError(e instanceof Error ? e.message : '网络异常，请检查网络后重试');

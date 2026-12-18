@@ -4,6 +4,7 @@ import { Stack, useRouter, useSegments } from 'expo-router';
 import { StatusBar } from 'expo-status-bar';
 import { AppProvider, useApp } from '@/data/AppContext';
 import { SessionProvider, useSession } from '@/data/session';
+import { trackAppOpen } from '@/data/analytics';
 import { BrandMark } from '@/components/BrandMark';
 import { colors, spacing, ToastProvider } from '@/design-system';
 
@@ -29,6 +30,8 @@ function RootNavigator() {
 
   useEffect(() => {
     if (!ready || !session.ready) return;
+    // 已登录用户冷启动上报一次
+    if (session.email) trackAppOpen(session.email);
     // 协议页与样式指南随时可查看，不参与跳转
     if (first === 'legal' || first === 'styleguide') return;
 
